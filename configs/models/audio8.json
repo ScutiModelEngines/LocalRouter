@@ -1,0 +1,51 @@
+{
+  "name": "audio8",
+  "title": "Audio8 TTS Realistic Air (GPU)",
+  "slot": "speech",
+  "repo": "Edge0/Audio8-TTS-Realistic-Air",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bfloat16",
+      "file_mb": 2565,
+      "note": "bfloat16 weights, the build the old service ran on the GPU (its default dtype). VRAM 2500 MB and RAM 2560 MB are both the peak 2.5 GiB measured on an RTX 4050 Laptop 6 GB (1.2 GiB just after load) from HARDWARE.md; the 6 GB card holds one replica. The repo carries one weight file, so this build and float32 load the same weights and differ only in the torch dtype. Voice none only (no built-in clips in the repo). 44.1 kHz mono WAV; about 1.8 s of work per second of audio. Image size is dominated by the CUDA libraries in the cu126 torch wheel (old image 17.6 GB).",
+      "requires": {
+        "gpu": true,
+        "vram_mb": 2500,
+        "ram_mb": 2560,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "audio8",
+          "repo": "Edge0/Audio8-TTS-Realistic-Air",
+          "revision": "23c305cc013fde378edb459f538317043c993a74",
+          "files": "config.json,generation_config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,preprocessor_config.json,processor_config.json,model.safetensors,codec.pth,modeling_arktts.py,modeling_arktts_codec.py,configuration_arktts.py,processing_arktts.py",
+          "path": "Edge0/Audio8-TTS-Realistic-Air"
+        }
+      }
+    },
+    {
+      "quant": "float32",
+      "file_mb": 2565,
+      "note": "float32 load of the same bfloat16 weights (the old service offered this dtype for CPU tests; here it runs on the GPU too). VRAM 2500 MB and RAM 2560 MB are the bfloat16 peak 2.5 GiB measured on an RTX 4050 Laptop 6 GB from HARDWARE.md; float32 roughly doubles the weight part, so this build can fail to load on a 6 GB card. Voice none only. Image size is dominated by the CUDA libraries in the cu126 torch wheel (old image 17.6 GB).",
+      "requires": {
+        "gpu": true,
+        "vram_mb": 2500,
+        "ram_mb": 2560,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "audio8",
+          "repo": "Edge0/Audio8-TTS-Realistic-Air",
+          "revision": "23c305cc013fde378edb459f538317043c993a74",
+          "files": "config.json,generation_config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,preprocessor_config.json,processor_config.json,model.safetensors,codec.pth,modeling_arktts.py,modeling_arktts_codec.py,configuration_arktts.py,processing_arktts.py",
+          "path": "Edge0/Audio8-TTS-Realistic-Air"
+        }
+      }
+    }
+  ]
+}

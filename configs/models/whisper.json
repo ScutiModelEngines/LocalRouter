@@ -1,0 +1,35 @@
+{
+  "name": "whisper",
+  "title": "Whisper (CPU)",
+  "slot": "transcription",
+  "repo": "Systran/faster-whisper-base.en",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "int8",
+      "file_mb": 145,
+      "note": "The only CPU build: int8 quantization (~239 MB estimated RAM). English-only. File size from the variant card.",
+      "engines": {
+        "worker": {
+          "service": "whisper",
+          "repo": "Systran/faster-whisper-base.en",
+          "files": "model.bin,config.json,tokenizer.json,vocabulary.txt",
+          "path": "Systran/faster-whisper-base.en"
+        }
+      }
+    },
+    {
+      "quant": "float32",
+      "file_mb": 145,
+      "note": "int8_float32 format (~505 MB estimated RAM). English-only. File size from the variant card.",
+      "engines": {
+        "worker": {
+          "service": "whisper",
+          "repo": "Systran/faster-whisper-base.en",
+          "files": "model.bin,config.json,tokenizer.json,vocabulary.txt",
+          "path": "Systran/faster-whisper-base.en"
+        }
+      }
+    }
+  ]
+}

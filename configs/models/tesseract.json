@@ -1,0 +1,47 @@
+{
+  "name": "tesseract",
+  "title": "Tesseract (CPU)",
+  "slot": "ocr",
+  "repo": "tesseract-ocr/tesseract",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "fast",
+      "file_mb": 5,
+      "note": "English OCR with tessdata_fast. RAM requirement is an estimate.",
+      "requires": {
+        "ram_mb": 512,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "tesseract",
+          "repo": "tesseract-ocr/tessdata_fast",
+          "files": "eng.traineddata",
+          "path": "tesseract/fast",
+          "base_url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main"
+        }
+      }
+    },
+    {
+      "quant": "accurate",
+      "file_mb": 15,
+      "note": "English OCR with tessdata_best. RAM requirement is an estimate.",
+      "requires": {
+        "ram_mb": 512,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "tesseract",
+          "repo": "tesseract-ocr/tessdata_best",
+          "files": "eng.traineddata",
+          "path": "tesseract/accurate",
+          "base_url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main"
+        }
+      }
+    }
+  ]
+}

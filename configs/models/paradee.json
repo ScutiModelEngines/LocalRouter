@@ -1,0 +1,23 @@
+{
+  "name": "paradee",
+  "title": "Paradee (CPU)",
+  "slot": "speech",
+  "repo": "sahilmahendrakar/Paradee-8M-v1.2",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "int8",
+      "file_mb": 9,
+      "note": "English-only v1.2 INT8 model with four voices: af_heart, bf_isabella, am_puck, bm_fable.",
+      "engines": {
+        "worker": {
+          "service": "paradee",
+          "repo": "sahilmahendrakar/Paradee-8M-v1.2",
+          "files": "onnx/paradee_int8.onnx,config.json",
+          "path": "sahilmahendrakar/Paradee-8M-v1.2",
+          "revision": "v1.2"
+        }
+      }
+    }
+  ]
+}

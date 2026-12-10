@@ -1,0 +1,30 @@
+{
+  "name": "ming3",
+  "title": "Ming3 (GPU)",
+  "slot": "speech",
+  "repo": "inclusionAI/Ming-3.0-tts-0.5b",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "packed",
+      "file_mb": 2960,
+      "note": "Lossless ternary packing (model-ternary.safetensors). GPU-only with torch 2.6 / CUDA 12.4. VRAM 3700 MB measured on an RTX 4050 6 GB (peak resident).",
+      "requires": {
+        "gpu": true,
+        "vram_mb": 3700,
+        "ram_mb": 6100,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "ming3",
+          "repo": "inclusionAI/Ming-3.0-tts-0.5B",
+          "files": "config.json,configuration.json,model.safetensors,campplus.onnx,tokenizer.json,tokenizer_config.json,special_tokens_map.json,added_tokens.json,merges.txt,vocab.json",
+          "path": "inclusionAI/Ming-3.0-tts-0.5b",
+          "revision": "ffd36ab5764c39c7e5565dfed66a3aeeced58ab9"
+        }
+      }
+    }
+  ]
+}

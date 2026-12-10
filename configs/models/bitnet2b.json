@@ -1,0 +1,22 @@
+{
+  "name": "bitnet2b",
+  "title": "BitNet b1.58 2B4T",
+  "slot": "chat",
+  "repo": "microsoft/BitNet-b1.58-2B-4T-gguf",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "i2_s",
+      "file_mb": 1200,
+      "note": "The only build bitnet.cpp reads: ternary weights, CPU kernels.",
+      "engines": {
+        "llamacpp": {
+          "ref": "ggml-model-i2_s.gguf",
+          "url": "http://bitnet:8080",
+          "prompt": "bitnet",
+          "cpu": "avx2"
+        }
+      }
+    }
+  ]
+}

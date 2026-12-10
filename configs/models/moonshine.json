@@ -1,0 +1,61 @@
+{
+  "name": "moonshine",
+  "title": "Moonshine (CPU)",
+  "slot": "transcription",
+  "repo": "moonshine-ai/moonshine",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "tiny-quantized",
+      "file_mb": 28,
+      "note": "English only. Smallest and fastest.",
+      "engines": {
+        "worker": {
+          "service": "moonshine",
+          "repo": "moonshine-ai/moonshine",
+          "files": "onnx/merged/tiny/quantized/encoder_model.onnx,onnx/merged/tiny/quantized/decoder_model_merged.onnx",
+          "path": "moonshine-ai/moonshine/tiny-quantized"
+        }
+      }
+    },
+    {
+      "quant": "tiny-float",
+      "file_mb": 109,
+      "note": "English only. Small and fast.",
+      "engines": {
+        "worker": {
+          "service": "moonshine",
+          "repo": "moonshine-ai/moonshine",
+          "files": "onnx/merged/tiny/float/encoder_model.onnx,onnx/merged/tiny/float/decoder_model_merged.onnx",
+          "path": "moonshine-ai/moonshine/tiny-float"
+        }
+      }
+    },
+    {
+      "quant": "base-quantized",
+      "file_mb": 63,
+      "note": "English only. Quantized base for lower memory use.",
+      "engines": {
+        "worker": {
+          "service": "moonshine",
+          "repo": "moonshine-ai/moonshine",
+          "files": "onnx/merged/base/quantized/encoder_model.onnx,onnx/merged/base/quantized/decoder_model_merged.onnx",
+          "path": "moonshine-ai/moonshine/base-quantized"
+        }
+      }
+    },
+    {
+      "quant": "base-float",
+      "file_mb": 247,
+      "note": "English only. Highest accuracy.",
+      "engines": {
+        "worker": {
+          "service": "moonshine",
+          "repo": "moonshine-ai/moonshine",
+          "files": "onnx/merged/base/float/encoder_model.onnx,onnx/merged/base/float/decoder_model_merged.onnx",
+          "path": "moonshine-ai/moonshine/base-float"
+        }
+      }
+    }
+  ]
+}

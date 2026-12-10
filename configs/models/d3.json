@@ -1,0 +1,15 @@
+{
+  "name": "d3",
+  "title": "Decision Model D3 (2B)",
+  "slot": "decision",
+  "repo": "d3",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "2b",
+      "file_mb": 3250,
+      "note": "Typed questions through Ollama /v1/systemone. About 3.2 GB.",
+      "engines": {"ollama": {"model": "d3:2b"}}
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "piper",
+  "title": "Piper (CPU)",
+  "slot": "speech",
+  "repo": "rhasspy/piper-voices",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "en_US-lessac-medium",
+      "file_mb": 63,
+      "note": "Default US English voice from the old Piper service. ONNX and config: 63.2 MB.",
+      "engines": {
+        "worker": {
+          "service": "piper",
+          "repo": "rhasspy/piper-voices",
+          "files": "en/en_US/lessac/medium/en_US-lessac-medium.onnx,en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
+          "path": "rhasspy/piper-voices"
+        }
+      }
+    },
+    {
+      "quant": "en_US-amy-low",
+      "file_mb": 63,
+      "note": "US English Amy voice, low quality. ONNX and config: 63.1 MB.",
+      "engines": {
+        "worker": {
+          "service": "piper",
+          "repo": "rhasspy/piper-voices",
+          "files": "en/en_US/amy/low/en_US-amy-low.onnx,en/en_US/amy/low/en_US-amy-low.onnx.json",
+          "path": "rhasspy/piper-voices"
+        }
+      }
+    }
+  ]
+}

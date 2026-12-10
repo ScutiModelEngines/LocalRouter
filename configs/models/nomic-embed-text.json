@@ -1,0 +1,15 @@
+{
+  "name": "nomic-embed-text",
+  "title": "Nomic Embed Text",
+  "slot": "embedding",
+  "repo": "nomic-ai/nomic-embed-text",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "latest",
+      "file_mb": 280,
+      "note": "137M parameters, 8K context, English. Embeddings only.",
+      "engines": {"ollama": {"model": "nomic-embed-text"}}
+    }
+  ]
+}

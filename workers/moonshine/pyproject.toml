@@ -1,0 +1,19 @@
+[project]
+name = "moonshine-worker"
+version = "0.1.0"
+description = "LocalRouter Moonshine transcription worker using CPU ONNX Runtime."
+requires-python = ">=3.12"
+dependencies = [
+    "worker-common[audio]",
+    "useful-moonshine-onnx==20251121",
+]
+
+[tool.uv.sources]
+worker-common = { path = "../common" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/moonshine_worker"]
