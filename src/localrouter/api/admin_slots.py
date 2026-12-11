@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 
 from ..auth import require_admin
 from ..core.errors import Conflict, Invalid, NotFound
+from ..core.local_url import REFUSED, is_local_url
 from ..core.records import SLOTS, BackendRef, SlotConfig
 from ..routing.slots import SlotService
 
@@ -143,6 +144,8 @@ async def create_connection(request: Request) -> dict:
         raise Invalid("Missing connection name")
     if not isinstance(url, str) or not url.strip():
         raise Invalid("Missing connection url")
+    if not is_local_url(url.strip()):
+        raise Invalid(REFUSED)
     if token is not None and not isinstance(token, str):
         raise Invalid("token must be a string")
     store = _services(request).store
@@ -161,6 +164,8 @@ async def update_connection(request: Request, connection_id: int) -> dict:
         raise Invalid("Missing connection name")
     if not isinstance(url, str) or not url.strip():
         raise Invalid("Missing connection url")
+    if not is_local_url(url.strip()):
+        raise Invalid(REFUSED)
     if token is not None and not isinstance(token, str):
         raise Invalid("token must be a string")
     store = _services(request).store

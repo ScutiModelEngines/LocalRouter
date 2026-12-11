@@ -2,6 +2,7 @@
 
 import httpx
 
+from ..core.local_url import REFUSED, is_local_url
 from ..core.errors import BackendBusy, BackendRejected, BackendUnavailable
 from ..core.records import Connection
 from ..core.run import RunRequest, RunResult
@@ -62,6 +63,8 @@ class ConnectionRunner:
         return fields
 
     def _url(self, route: str) -> str:
+        if not is_local_url(self.connection.url):  # rows saved before this rule
+            raise BackendUnavailable(f"Connection {self.connection.name}: {REFUSED}")
         base = self.connection.url.rstrip("/")
         path = route if route.startswith("/") else f"/{route}"
         if base.endswith("/v1") and path.startswith("/v1"):

@@ -151,3 +151,13 @@ def test_connection_only_slot_accepts_any_name(router):
     body = {"model": "cloud", "backends": [{"kind": "connection", "connection_id": made["id"]}]}
     assert router.client.put("/admin/slots/chat", json=body, headers=router.admin).status_code == 200
     assert router.client.get("/v1/models", headers=router.auth).json()["data"][0]["id"] == "cloud"
+
+
+def test_connections_must_be_local():
+    from localrouter.core.local_url import is_local_url
+    for url in ("http://far", "http://localhost:8080/v1", "http://10.0.0.5", "http://[::1]:11434",
+                "http://host.docker.internal:11434", "https://box.local"):
+        assert is_local_url(url), url
+    for url in ("https://api.anthropic.com", "https://api.openai.com/v1", "http://8.8.8.8", "http://134744072",
+                "http://localhost@api.openai.com", "ftp://box", "api.openai.com"):
+        assert not is_local_url(url), url
