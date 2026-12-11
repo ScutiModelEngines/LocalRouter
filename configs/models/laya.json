@@ -1,0 +1,39 @@
+{
+  "name": "laya",
+  "title": "Laya Decision (421M)",
+  "slot": "decision",
+  "repo": "laya",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "english",
+      "file_mb": 844,
+      "note": "Base English checkpoint. Typed questions through Ollama /v1/systemone.",
+      "engines": {
+        "ollama": {
+          "model": "laya:421m-english-bf16"
+        }
+      }
+    },
+    {
+      "quant": "typed",
+      "file_mb": 844,
+      "note": "Typed-decisions checkpoint.",
+      "engines": {
+        "ollama": {
+          "model": "laya:421m-typed-decisions-bf16"
+        }
+      }
+    },
+    {
+      "quant": "multilingual",
+      "file_mb": 658,
+      "note": "Smaller multilingual checkpoint.",
+      "engines": {
+        "ollama": {
+          "model": "laya:322m-multilingual-bf16"
+        }
+      }
+    }
+  ]
+}
