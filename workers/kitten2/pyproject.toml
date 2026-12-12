@@ -9,6 +9,8 @@ dependencies = [
     "numpy>=1.26",
     "torch==2.7.1",
     "torchaudio==2.7.1",
+    # 5.27.1 made Kitten2 stop after about half a second of audio; 5.22.1 is what the old service locked.
+    "transformers==5.22.1",
 ]
 
 [tool.uv.sources]
