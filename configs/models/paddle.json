@@ -1,6 +1,6 @@
 {
   "name": "paddle",
-  "title": "PaddleOCR (PP-OCRv5 CPU, PaddleOCR-VL)",
+  "title": "PaddleOCR (PP-OCRv5 CPU; PaddleOCR-VL untested)",
   "slot": "ocr",
   "repo": "PaddlePaddle/PaddleOCR",
   "capabilities": [],
@@ -26,7 +26,7 @@
     {
       "quant": "paddleocr-vl",
       "file_mb": 2148,
-      "note": "PaddleOCR-VL: catalog entry only; the paddle worker image is CPU-only, so this build has no worker yet (activating it gives a CPU-only load error). It would need CUDA PaddlePaddle and a vLLM model server in one container (Baidu's PaddleOCR-VL image is about 13 GB) and was written but never tested in the old service. requires.vram_mb 8192 is a guess, not a measurement. Files: the PaddleOCR-VL model plus the PP-DocLayoutV2 layout model that ships in a subfolder of PaddlePaddle/PaddleOCR-VL; the revision pins the main snapshot the file list was read from.",
+      "note": "Untested: never run. PaddleOCR-VL: catalog entry only; the paddle worker image is CPU-only, so this build has no worker yet (activating it gives a CPU-only load error). It would need CUDA PaddlePaddle and a vLLM model server in one container (Baidu's PaddleOCR-VL image is about 13 GB) and was written but never tested in the old service. requires.vram_mb 8192 is a guess, not a measurement. Files: the PaddleOCR-VL model plus the PP-DocLayoutV2 layout model that ships in a subfolder of PaddlePaddle/PaddleOCR-VL; the revision pins the main snapshot the file list was read from.",
       "requires": {
         "gpu": true,
         "vram_mb": 8192,

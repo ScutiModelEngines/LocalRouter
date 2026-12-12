@@ -1,6 +1,6 @@
 {
   "name": "sglang",
-  "title": "Baidu Unlimited OCR 2 (SGLang, GPU)",
+  "title": "Baidu Unlimited OCR 2 (SGLang, GPU, untested)",
   "slot": "ocr",
   "repo": "baidu/Unlimited-OCR-2",
   "capabilities": [],
@@ -8,7 +8,7 @@
     {
       "quant": "bf16",
       "file_mb": 6390,
-      "note": "Baidu Unlimited OCR 2 via its SGLang server, as the old OCR_SGLang_Model service. This build has never been run: the old service image was never built, and Baidu tested an 80 GB A800 and names no smaller card. The vram_mb and ram_mb figures are a guess. Weights come from the volume; the SGLang wheel and its CUDA dependencies are baked into the worker image at build time, so nothing downloads at run time.",
+      "note": "Untested: never built or run. Baidu Unlimited OCR 2 via its SGLang server, as the old OCR_SGLang_Model service. This build has never been run: the old service image was never built, and Baidu tested an 80 GB A800 and names no smaller card. The vram_mb and ram_mb figures are a guess. Weights come from the volume; the SGLang wheel and its CUDA dependencies are baked into the worker image at build time, so nothing downloads at run time.",
       "requires": {
         "gpu": true,
         "vram_mb": 24000,
