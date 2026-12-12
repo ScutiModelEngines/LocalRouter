@@ -37,7 +37,7 @@ class RunEngine(FakeEngine):
         self.runs, self.run_error = [], None
 
     async def downloaded(self):
-        return {"hf.co/org/emb:q", "hf.co/org/stt:q", "hf.co/org/tts:q", "hf.co/org/ocr:q", "hf.co/org/img:q"}
+        return {"hf.co/org/emb:q", "hf.co/org/stt:q", "hf.co/org/tts:q", "hf.co/org/ocr:q", "hf.co/org/img:q", "hf.co/org/cl:q"}
 
     def runner(self, entry, quant):
         engine = self
@@ -58,14 +58,14 @@ class RunEngine(FakeEngine):
 def run_router(tmp_path):
     folder = tmp_path / "configs"
     folder.mkdir()
-    for model in (MODEL, _model("emb", "embedding"), _model("stt", "transcription"), _model("tts", "speech"), _model("ocr", "ocr"), _model("img", "image")):
+    for model in (MODEL, _model("emb", "embedding"), _model("stt", "transcription"), _model("tts", "speech"), _model("ocr", "ocr"), _model("img", "image"), _model("cl", "cleanup")):
         (folder / f"{model['name']}.json").write_text(json.dumps(model), "utf-8")
     engine = RunEngine()
     app = create_app(Config(data_dir=tmp_path / "data", configs_dir=folder, web_dir=tmp_path / "none"),
                      engines={"ollama": engine})
     with TestClient(app) as client:
         router = Router(client, app, engine)
-        for slot, model in (("embedding", "emb"), ("transcription", "stt"), ("speech", "tts"), ("ocr", "ocr"), ("image", "img")):
+        for slot, model in (("embedding", "emb"), ("transcription", "stt"), ("speech", "tts"), ("ocr", "ocr"), ("image", "img"), ("cleanup", "cl")):
             body = {"model": model, "quant": "q", "engine": "ollama", "backends": [{"kind": "local"}]}
             assert client.put(f"/admin/slots/{slot}", json=body, headers=router.admin).status_code == 200
         yield router
@@ -355,3 +355,32 @@ def test_worker_download_file_with_own_url(tmp_path):
         WORKER_BUILD["files"] = before
     assert urls[0] == "https://drive.example.org/dl?id=1&confirm=t" and urls[1].endswith("/resolve/main/vae/c.json")
     assert len(downloaded) == 1 and (tmp_path / "org" / "w" / "big.pth").is_file()
+
+
+def test_cleanup_route_validates_and_fills_defaults(run_router):
+    def post(**body):
+        return run_router.client.post("/v1/text/cleanup", headers=run_router.auth, json=body)
+
+    assert post(text="um hello there").status_code == 200
+    assert run_router.engine.runs[-1].json == {"text": "um hello there", "styling": "casual", "structure": "prose", "context": "general"}
+    for bad in ({}, {"text": ""}, {"text": "x" * 6001}, {"text": "caf\u00e9"}, {"text": "a", "styling": "loud"}):
+        assert post(**bad).status_code == 422, bad
+
+
+def test_cleanup_runner_sends_raw_qwen_prompt():
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"response": " Hello there. "})
+
+    async def action(engine):
+        runner = engine.runner(_entry("cleanup", model="s1-mini:f16"), "q")
+        return await runner.run(RunRequest("/v1/text/cleanup", None, json={"text": "um hello there", "styling": "formal"}))
+
+    result = _ollama_run(handler, action)
+    path, body = seen[0]
+    assert path == "/api/generate" and body["raw"] is True and body["stream"] is False and body["model"] == "s1-mini:f16"
+    assert "[Styling: formal] [Structure: prose] [Context: general]\num hello there<|im_end|>" in body["prompt"]
+    assert body["prompt"].endswith("<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    assert json.loads(result.body) == {"text": "Hello there.", "model": "s1-mini:f16"}

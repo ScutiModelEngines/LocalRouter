@@ -1,0 +1,19 @@
+[project]
+name = "sglang-worker"
+version = "0.1.0"
+description = "LocalRouter SGLang OCR worker: Baidu Unlimited OCR 2 on the NVIDIA GPU."
+requires-python = ">=3.12"
+dependencies = [
+    "worker-common",
+    "httpx>=0.27",
+]
+
+[tool.uv.sources]
+worker-common = { path = "../common" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sglang_worker"]

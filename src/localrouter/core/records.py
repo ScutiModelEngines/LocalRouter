@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-SLOTS = ("chat", "speech", "transcription", "embedding", "image", "video", "music", "decision", "ocr")
+SLOTS = ("chat", "speech", "transcription", "embedding", "image", "video", "music", "decision", "ocr", "cleanup")
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ from .core.records import Build, ModelEntry, Requirements
 
 CAPABILITIES = frozenset({"tools", "thinking", "vision"})
 ENGINES = frozenset({"ollama", "llamacpp", "worker"})
-SLOT_NAMES = ("chat", "speech", "transcription", "embedding", "image", "video", "music", "decision", "ocr")
+SLOT_NAMES = ("chat", "speech", "transcription", "embedding", "image", "video", "music", "decision", "ocr", "cleanup")
 ENGINE_FIELDS = {
     # (required, optional) options of a build
     "ollama": (frozenset(), frozenset({"model", "renderer", "parser"})),

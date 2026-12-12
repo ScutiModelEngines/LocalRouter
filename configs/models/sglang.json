@@ -1,0 +1,29 @@
+{
+  "name": "sglang",
+  "title": "Baidu Unlimited OCR 2 (SGLang, GPU)",
+  "slot": "ocr",
+  "repo": "baidu/Unlimited-OCR-2",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bf16",
+      "file_mb": 6390,
+      "note": "Baidu Unlimited OCR 2 via its SGLang server, as the old OCR_SGLang_Model service. This build has never been run: the old service image was never built, and Baidu tested an 80 GB A800 and names no smaller card. The vram_mb and ram_mb figures are a guess. Weights come from the volume; the SGLang wheel and its CUDA dependencies are baked into the worker image at build time, so nothing downloads at run time.",
+      "requires": {
+        "gpu": true,
+        "vram_mb": 24000,
+        "ram_mb": 8192,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "sglang",
+          "repo": "baidu/Unlimited-OCR-2",
+          "files": "config.json,generation_config.json,model-00001-of-00002.safetensors,model-00002-of-00002.safetensors,model.safetensors.index.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,modeling_unlimitedocr.py,configuration_deepseek_v2.py,modeling_deepseekv2.py,deepencoder.py,conversation.py,packing_patch.py,dash_attention.py,_sparse_base_impl.py,sparse_gather_triton.py,sparse_gather_e2e_triton.py",
+          "path": "baidu/Unlimited-OCR-2/bf16"
+        }
+      }
+    }
+  ]
+}

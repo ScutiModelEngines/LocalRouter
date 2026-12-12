@@ -1,0 +1,47 @@
+{
+  "name": "paddle",
+  "title": "PaddleOCR (PP-OCRv5 CPU, PaddleOCR-VL)",
+  "slot": "ocr",
+  "repo": "PaddlePaddle/PaddleOCR",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "ppocrv5-cpu",
+      "file_mb": 23,
+      "note": "PP-OCRv5 mobile detection and recognition on the CPU paddle worker; the exact files of PaddlePaddle/PP-OCRv5_mobile_det and PaddlePaddle/PP-OCRv5_mobile_rec on Hugging Face into det/ and rec/ under the build's weights folder. Never run: the old service's CPU backend and the repo ids are unverified, as is this worker image. RAM requirement is an estimate.",
+      "requires": {
+        "ram_mb": 2048,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "paddle",
+          "repo": "PaddlePaddle/PP-OCRv5_mobile_det",
+          "files": "det/config.json=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/resolve/main/config.json,det/inference.json=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/resolve/main/inference.json,det/inference.pdiparams=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/resolve/main/inference.pdiparams,det/inference.yml=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/resolve/main/inference.yml,rec/config.json=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/main/config.json,rec/inference.json=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/main/inference.json,rec/inference.pdiparams=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/main/inference.pdiparams,rec/inference.yml=https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/resolve/main/inference.yml",
+          "path": "paddle/ppocrv5-cpu"
+        }
+      }
+    },
+    {
+      "quant": "paddleocr-vl",
+      "file_mb": 2148,
+      "note": "PaddleOCR-VL: catalog entry only; the paddle worker image is CPU-only, so this build has no worker yet (activating it gives a CPU-only load error). It would need CUDA PaddlePaddle and a vLLM model server in one container (Baidu's PaddleOCR-VL image is about 13 GB) and was written but never tested in the old service. requires.vram_mb 8192 is a guess, not a measurement. Files: the PaddleOCR-VL model plus the PP-DocLayoutV2 layout model that ships in a subfolder of PaddlePaddle/PaddleOCR-VL; the revision pins the main snapshot the file list was read from.",
+      "requires": {
+        "gpu": true,
+        "vram_mb": 8192,
+        "cpu_flags": [],
+        "arch": []
+      },
+      "engines": {
+        "worker": {
+          "service": "paddle",
+          "repo": "PaddlePaddle/PaddleOCR-VL",
+          "files": "added_tokens.json,chat_template.jinja,config.json,configuration_paddleocr_vl.py,generation_config.json,image_processing_paddleocr_vl.py,inference.yml,modeling_paddleocr_vl.py,preprocessor_config.json,processing_paddleocr_vl.py,processor_config.json,special_tokens_map.json,tokenizer.json,tokenizer.model,tokenizer_config.json,model.safetensors,PP-DocLayoutV2/config.json,PP-DocLayoutV2/inference.pdiparams,PP-DocLayoutV2/inference.pdmodel,PP-DocLayoutV2/inference.yml",
+          "path": "PaddlePaddle/PaddleOCR-VL",
+          "revision": "967022274027de13da6925a6ea615ac60c298aa8"
+        }
+      }
+    }
+  ]
+}

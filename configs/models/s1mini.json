@@ -1,0 +1,15 @@
+{
+  "name": "s1mini",
+  "title": "S1-mini Text Cleanup (0.6B)",
+  "slot": "cleanup",
+  "repo": "s1-mini",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "f16",
+      "file_mb": 1500,
+      "note": "Speech-to-text transcript normalizer. About 1.5 GB.",
+          "engines": {"ollama": {"model": "s1-mini:f16"}}
+    }
+  ]
+}

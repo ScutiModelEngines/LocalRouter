@@ -280,7 +280,8 @@ class OllamaEngine:
     def runner(self, entry: ModelEntry, quant: str):
         """Return OllamaRunner for non-chat slots."""
         from .ollama_run import OllamaRunner
-        return OllamaRunner(self.client, self._url_callback, entry.source(quant, "ollama"), self._status_error)
+        return OllamaRunner(self.client, self._url_callback, entry.source(quant, "ollama"),
+                            self._status_error, slot=entry.slot)
 
     def _status_error(self, status: int, text: str, model: str | None = None) -> RouterError:
         """Same mapping as the connection backend, except 404: the model is missing here,

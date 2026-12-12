@@ -128,7 +128,7 @@ def create_app(config: Config | None = None, engines: dict[str, EngineAdapter] |
     import importlib
     import importlib.util
     for name in ("embeddings", "systemone", "audio_transcriptions", "audio_speech",
-                 "ocr", "images_generations", "videos", "music"):
+                 "ocr", "images_generations", "videos", "music", "text_cleanup"):
         if importlib.util.find_spec(f".api.{name}", __package__) is None:
             continue  # a module that exists but is broken still fails loudly
         app.include_router(importlib.import_module(f".api.{name}", __package__).router)
