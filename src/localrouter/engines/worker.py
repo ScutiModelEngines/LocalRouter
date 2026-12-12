@@ -95,9 +95,13 @@ class WorkerEngine:
                 if "worker" in build.engines:
                     yield build.engines["worker"]
 
+    async def statuses(self) -> list[dict]:
+        services = sorted({options["service"] for options in self._build_options()})
+        results = await asyncio.gather(*(self._healthy(service) for service in services))
+        return [{"name": service, "healthy": healthy} for service, healthy in zip(services, results)]
+
     async def health(self) -> bool:
-        services = {options["service"] for options in self._build_options()}
-        return all(await asyncio.gather(*(self._healthy(service) for service in services)))
+        return all(status["healthy"] for status in await self.statuses())
 
     async def _healthy(self, service: str) -> bool:
         url = await _worker_url(self._url_for, service)

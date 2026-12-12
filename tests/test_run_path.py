@@ -403,3 +403,21 @@ def test_speech_route_forwards_a_reference_clip(run_router):
                 {**good, "reference_audio_base64": "not base64!"},
                 {**good, "reference_audio_base64": base64.b64encode(b"ID3 mp3").decode()}):
         assert post(**bad).status_code == 422, bad
+
+
+def test_admin_engines_reports_each_worker(router, tmp_path):
+    def handler(request):
+        if request.url.host == "worker-b":
+            raise httpx.ConnectError("down")
+        return httpx.Response(200)
+
+    builds = lambda name: (Build("q", 1, "", {"worker": {**WORKER_BUILD, "service": name}}, Requirements()),)  # noqa: E731
+    catalog = {n: ModelEntry(n, n, "speech", "org/w", frozenset(), builds(n)) for n in ("b", "a")}
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    router.services.engines["worker"] = WorkerEngine(client, tmp_path, catalog, lambda service: "")
+
+    rows = {row["name"]: row for row in router.client.get("/admin/engines", headers=router.admin).json()}
+
+    assert rows["worker"] == {"name": "worker", "healthy": False,
+                              "workers": [{"name": "a", "healthy": True}, {"name": "b", "healthy": False}]}
+    assert "workers" not in rows["ollama"]

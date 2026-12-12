@@ -766,7 +766,10 @@ $("copy-token").onclick = async () => {
 };
 
 function renderEngines(rows) {
-  replaceRecords("engine-list", rows.map(row => record(row.name, row.healthy ? "Healthy" : "Unavailable")), "No engines registered.");
+  const records = rows.flatMap(row => Array.isArray(row.workers)
+    ? row.workers.map(worker => record("Worker: " + worker.name, worker.healthy ? "Healthy" : "Not running"))
+    : [record(row.name, row.healthy ? "Healthy" : "Unavailable")]);
+  replaceRecords("engine-list", records, "No engines registered.");
 }
 
 function renderSettings(settings) {

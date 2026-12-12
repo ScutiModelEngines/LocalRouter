@@ -193,9 +193,18 @@ async def list_engines(request: Request) -> list[dict]:
     services = _services(request)
     rows = []
     for name, engine in services.engines.items():
-        try:
-            healthy = await engine.health()
-        except Exception:  # noqa: BLE001 - a broken engine reports as unhealthy
-            healthy = False
-        rows.append({"name": name, "healthy": healthy})
+        row: dict = {"name": name, "healthy": False}
+        if hasattr(engine, "statuses"):
+            try:
+                workers = await engine.statuses()
+                row["healthy"] = all(status["healthy"] for status in workers)
+                row["workers"] = workers
+            except Exception:  # noqa: BLE001 - a broken engine reports as unhealthy
+                pass
+        else:
+            try:
+                row["healthy"] = await engine.health()
+            except Exception:  # noqa: BLE001 - a broken engine reports as unhealthy
+                pass
+        rows.append(row)
     return rows
