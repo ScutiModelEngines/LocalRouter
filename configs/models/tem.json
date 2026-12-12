@@ -11,7 +11,7 @@
       "note": "One build: the authors' EMA checkpoint (TEM-XL/2, 256x256). Class-conditional: prompts must be an ImageNet class label or id 0 to 999. VRAM about 4 GB and about 7 s per image on an RTX 4050 (IMG_TEM_Model docs); HARDWARE.md gives no host-RAM figure, so ram_mb 5000 is an estimate (2.4 GB checkpoint mapped from the weights volume plus torch runtime), not measured. The TEM code and the weights have no stated license: use this for your own projects and ask the authors before anything else (IMG_TEM_Model README). Upstream publishes the checkpoint only on Google Drive (id 1xBJOjGM-Wrdr-hEUNAdLt9Kj__TKzLHs, sha256 02eee5f8d90a633055ae0441559ee5ae89928bc1cb4dfa931ae3bae2ba55e4f8); there is no Hugging Face upstream, so this build expects the mirror repo scutiii2/TEM-XL-2-imagenet256 to hold TEM-XL-2_imagenet256_ema.pth plus vae/config.json and vae/diffusion_pytorch_model.safetensors (copied from stabilityai/sd-vae-ft-mse) before the first Download. Pin the mirror's commit in a revision option once it exists.",
       "requires": {
         "gpu": true,
-        "vram_mb": 4000,
+        "vram_mb": 4600,
         "ram_mb": 5000,
         "cpu_flags": [],
         "arch": []

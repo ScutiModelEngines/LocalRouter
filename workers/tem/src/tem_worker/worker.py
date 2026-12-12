@@ -166,7 +166,7 @@ class TemWorker(Worker):
     """Serve one TEM build at a time using the shared worker lock."""
 
     slot = "image"
-    quant = "ema"  # the one build; the router sends it in the load options
+    BUILD = "ema"  # the one build; the router sends it in the load options (self.quant is the base class's)
 
     def __init__(self) -> None:
         super().__init__()
@@ -175,8 +175,8 @@ class TemWorker(Worker):
 
     async def load(self, path: str, options: dict[str, Any]) -> None:
         quant = options.get("quant")
-        if quant is not None and quant != self.quant:
-            raise WorkerError(422, f"quant must be {self.quant!r}")
+        if quant is not None and quant != self.BUILD:
+            raise WorkerError(422, f"quant must be {self.BUILD!r}")
         try:
             loaded, classes = await asyncio.to_thread(_load_sampler, Path(path))
         except WorkerError:
