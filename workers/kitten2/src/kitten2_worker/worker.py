@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import tempfile
 import wave
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -39,11 +40,19 @@ def _load_model(path: Path, quant: str) -> tuple[KittenTTS2, tuple[str, ...]]:
     return model, voices
 
 
-def _synthesize(model: KittenTTS2, text: str, voice: str) -> bytes:
+def _synthesize(model: KittenTTS2, text: str, voice: str | None, clip: tuple[bytes, str] | None = None) -> bytes:
     import numpy as np
 
     try:
-        samples = model.generate(text, voice=voice)
+        if clip is None:
+            samples = model.generate(text, voice=voice)
+        else:
+            # The model reads the reference from a file; it lives only for this call. The transcript is given,
+            # so the model never loads Whisper.
+            with tempfile.TemporaryDirectory(prefix="kitten2-ref-") as folder:
+                reference = Path(folder) / "reference.wav"
+                reference.write_bytes(clip[0])
+                samples = model.generate(text, reference=str(reference), reference_text=clip[1])
     except (ValueError, RuntimeError) as exc:
         raise WorkerError(422, "Kitten2 could not synthesize speech from that input") from exc
     if samples.size == 0:
@@ -91,7 +100,13 @@ class Kitten2Worker(Worker):
         model, voices = self._loaded
         payload = request.json or {}
         voice = payload.get("voice")
-        if not isinstance(voice, str) or voice not in voices:
+        clip = None
+        if request.files:
+            said = payload.get("reference_text")
+            if voice is not None or len(request.files) != 1 or not isinstance(said, str) or not said.strip():
+                raise WorkerError(422, "voice cloning needs one reference clip, its reference_text and no voice")
+            clip = (request.files[0].data, said)
+        elif not isinstance(voice, str) or voice not in voices:
             examples = ", ".join(voices[:5])
             raise WorkerError(422, f"voice must be a built-in Kitten2 voice, for example {examples}")
         text = payload.get("input")
@@ -103,5 +118,5 @@ class Kitten2Worker(Worker):
         if payload.get("response_format", "wav") != "wav":
             raise WorkerError(422, "only wav is supported")
 
-        audio = await asyncio.to_thread(_synthesize, model, text, voice)
+        audio = await asyncio.to_thread(_synthesize, model, text, voice, clip)
         return RunResult(body=audio, media_type="audio/wav")

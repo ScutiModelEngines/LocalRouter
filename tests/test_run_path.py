@@ -1,6 +1,7 @@
 """Non-chat run path: dispatcher, routes, Ollama runner, worker engine and the worker base package."""
 
 import asyncio
+import base64
 import json
 import sys
 from pathlib import Path
@@ -384,3 +385,21 @@ def test_cleanup_runner_sends_raw_qwen_prompt():
     assert "[Styling: formal] [Structure: prose] [Context: general]\num hello there<|im_end|>" in body["prompt"]
     assert body["prompt"].endswith("<|im_start|>assistant\n<think>\n\n</think>\n\n")
     assert json.loads(result.body) == {"text": "Hello there.", "model": "s1-mini:f16"}
+
+
+def test_speech_route_forwards_a_reference_clip(run_router):
+    wav = b"RIFF\x00\x00\x00\x00WAVEdata"
+    clip = base64.b64encode(wav).decode()
+
+    def post(**body):
+        return run_router.client.post("/v1/audio/speech", headers=run_router.auth, json={"input": "hi", **body})
+
+    assert post(reference_audio_base64="data:audio/wav;base64," + clip, reference_text=" hello ").status_code == 200
+    sent = run_router.engine.runs[-1]
+    assert sent.json == {"input": "hi", "response_format": "wav", "reference_text": "hello"}
+    assert [(f.field, f.data) for f in sent.files] == [("reference", wav)]
+    good = {"reference_audio_base64": clip, "reference_text": "hello"}
+    for bad in ({"reference_audio_base64": clip}, {"reference_text": "hello"}, {**good, "voice": "x"},
+                {**good, "reference_audio_base64": "not base64!"},
+                {**good, "reference_audio_base64": base64.b64encode(b"ID3 mp3").decode()}):
+        assert post(**bad).status_code == 422, bad
