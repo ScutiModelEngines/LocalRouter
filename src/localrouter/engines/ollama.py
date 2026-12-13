@@ -100,9 +100,11 @@ class OllamaEngine:
 
     name = "ollama"
 
-    def __init__(self, client: httpx.AsyncClient, url: Callable[[], str]) -> None:
+    def __init__(self, client: httpx.AsyncClient, url: Callable[[], str],
+                 options_for: Callable[[str, str], dict[str, int]] | None = None) -> None:
         self.client = client
         self._url_callback = url
+        self._options_for = options_for
 
     async def _url(self) -> str:
         # The callback reads SQLite; keep it off the event loop.
@@ -121,10 +123,14 @@ class OllamaEngine:
         Embedding models refuse /api/generate and d3 decision models load on the first
         call, so each slot warms up its own way."""
         model = entry.source(quant, "ollama")
+        saved = await self._options(entry, "ollama")
         if entry.slot == "embedding":
             path, body = "/api/embed", {"model": model, "input": "", "keep_alive": -1}
         elif entry.slot == "chat":
-            path, body = "/api/generate", {"model": model, "prompt": "", "stream": False, "keep_alive": -1}
+            body = {"model": model, "prompt": "", "stream": False, "keep_alive": -1}
+            if saved:
+                body["options"] = dict(saved)  # same options as the chat requests: no reload between them
+            path = "/api/generate"
         else:
             path, body = "/api/show", {"model": model}  # only checks the model is installed
         try:
@@ -133,6 +139,12 @@ class OllamaEngine:
             raise BackendUnavailable(f"Ollama failed to load {model}: {error}") from error
         if response.status_code >= 400:
             raise self._status_error(response.status_code, await _error_text(response), model)
+
+    async def _options(self, entry: ModelEntry, engine: str) -> dict[str, int]:
+        """Saved per-model options, or {} when none / options_for not configured."""
+        if self._options_for is None:
+            return {}
+        return await asyncio.to_thread(self._options_for, entry.name, engine)
 
     async def unload(self, entry: ModelEntry, quant: str) -> None:
         """Ask Ollama to free the model now (keep_alive: 0)."""
@@ -275,7 +287,9 @@ class OllamaEngine:
             raise self._status_error(response.status_code, await _error_text(response), model)
 
     def backend(self, entry: ModelEntry, quant: str) -> Backend:
-        return _OllamaBackend(self.client, self._url_callback, entry.source(quant, "ollama"))
+        return _OllamaBackend(self.client, self._url_callback, entry.source(quant, "ollama"),
+                              options_name=entry.name if entry.slot == "chat" else None,
+                              options_for=self._options_for)
 
     def runner(self, entry: ModelEntry, quant: str):
         """Return OllamaRunner for non-chat slots."""
@@ -302,11 +316,20 @@ class OllamaEngine:
 class _OllamaBackend:
     """Answers generations through Ollama's /api/chat."""
 
-    def __init__(self, client: httpx.AsyncClient, url: Callable[[], str], model: str) -> None:
+    def __init__(self, client: httpx.AsyncClient, url: Callable[[], str], model: str,
+                 options_name: str | None,
+                 options_for: Callable[[str, str], dict[str, int]] | None = None) -> None:
         self.client = client
         self._url_callback = url
         self._model = model
         self.label = "local:ollama"
+        self._options_name = options_name
+        self._options_for = options_for
+
+    async def _options(self) -> dict[str, int]:
+        if self._options_for is None or self._options_name is None:
+            return {}
+        return await asyncio.to_thread(self._options_for, self._options_name, "ollama")
 
     def chat(self, request: ChatRequest) -> AsyncIterator[ChatEvent]:
         return self._stream(request)
@@ -316,7 +339,7 @@ class _OllamaBackend:
 
     async def _stream(self, request: ChatRequest) -> AsyncIterator[ChatEvent]:
         url = await asyncio.to_thread(self._url_callback)
-        body = self._body(request)
+        body = await self._body(request)
         try:
             async with self.client.stream(
                 "POST", f"{url}/api/chat", json=body, timeout=httpx.Timeout(120.0, connect=10.0, read=120.0),
@@ -328,8 +351,12 @@ class _OllamaBackend:
         except httpx.HTTPError as error:
             raise BackendUnavailable(f"Ollama failed: {error}") from error
 
-    def _body(self, request: ChatRequest) -> dict[str, Any]:
+    async def _body(self, request: ChatRequest) -> dict[str, Any]:
+        saved = await self._options()
         options: dict[str, Any] = {}
+        # Saved per-model options go first; request values (temperature, ...) override them.
+        for key, value in saved.items():
+            options[key] = value
         if request.temperature is not None:
             options["temperature"] = request.temperature
         if request.top_p is not None:

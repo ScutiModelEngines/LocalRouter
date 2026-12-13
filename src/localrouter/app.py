@@ -17,6 +17,7 @@ from .catalog import load_catalog
 from .config import Config
 from .core.errors import RouterError
 from .core.interfaces import EngineAdapter
+from .core.options import make_options_for
 from .engines.llamacpp import LlamaCppEngine
 from .engines.ollama import OllamaEngine
 from .engines.worker import WorkerEngine
@@ -61,12 +62,16 @@ def create_app(config: Config | None = None, engines: dict[str, EngineAdapter] |
             def ollama_url() -> str:
                 return store.setting("ollama_url", config.ollama_url)
 
+            ollama_options_for = make_options_for(store)
+            worker_options_for = make_options_for(store)
+
             adapters: dict[str, EngineAdapter] = (
                 {
-                    "ollama": OllamaEngine(client, ollama_url),
+                    "ollama": OllamaEngine(client, ollama_url, ollama_options_for),
                     "llamacpp": LlamaCppEngine(client, config.models_dir),
                     "worker": WorkerEngine(client, config.models_dir, catalog,
-                                           lambda service: store.setting(f"worker_url_{service}", "")),
+                                           lambda service: store.setting(f"worker_url_{service}", ""),
+                                           worker_options_for),
                 }
                 if engines is None
                 else engines.copy()

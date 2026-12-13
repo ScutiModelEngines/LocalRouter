@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, Request
 from ..auth import require_admin
 from ..builds import HardwareGate, estimate_mb
 from ..core.errors import Conflict, Invalid, NotFound, RouterError
+from ..core.options import fields_for, get_options, set_options, validate_values
+from ..core.records import ModelEntry
 
 router = APIRouter(prefix="/admin")
 _log = logging.getLogger("uvicorn.error")
@@ -83,6 +85,8 @@ async def list_models(request: Request, _admin: None = Depends(require_admin)) -
         for build in entry.builds:
             need = estimate_mb(build.file_mb, build.requires)
             for engine in build.engines:
+                service = build.engines[engine].get("service") if engine == "worker" else None
+                has_options = bool(fields_for(engine, slot=entry.slot, service=service))
                 verdict = await asyncio.to_thread(gate.check_install, entry, build.quant, engine)
                 activate_verdict = await asyncio.to_thread(gate.check_activate, entry, build.quant, engine, [])
                 source = entry.source(build.quant, engine)
@@ -99,6 +103,7 @@ async def list_models(request: Request, _admin: None = Depends(require_admin)) -
                     "activate_reason": activate_verdict.reason,
                     "source": source,
                     "downloaded": source in downloaded_by_engine.get(engine, set()),
+                    "has_options": has_options,
                 })
         rows.append({
             "name": name,
@@ -177,6 +182,54 @@ async def delete_model(request: Request, model_name: str, _admin: None = Depends
 
     await adapter.delete(entry, quant)
     return {"deleted": entry.source(quant, engine)}
+
+
+def _option_fields(entry: ModelEntry, engine: str) -> tuple[dict, ...]:
+    """Use the same eligibility as the build rows, even for models with mixed builds."""
+    for build in entry.builds:
+        build_options = build.engines.get(engine)
+        if build_options is not None:
+            fields = fields_for(engine, slot=entry.slot, service=build_options.get("service"))
+            if fields:
+                return fields
+    return ()
+
+
+@router.get("/models/{model_name}/options")
+async def get_model_options(request: Request, model_name: str, _admin: None = Depends(require_admin)) -> dict:
+    """Editable per-model engine option fields and their saved values."""
+    services = _services(request)
+    entry = services.catalog.get(model_name)
+    if entry is None:
+        raise NotFound(f"No such model: {model_name}")
+    engine = request.query_params.get("engine", "")
+    if not isinstance(engine, str) or not engine:
+        raise Invalid("Missing engine")
+    fields = _option_fields(entry, engine)
+    values = await asyncio.to_thread(get_options, services.store, model_name, engine) if fields else {}
+    return {"fields": fields, "values": values}
+
+
+@router.put("/models/{model_name}/options")
+async def put_model_options(request: Request, model_name: str, _admin: None = Depends(require_admin)) -> dict:
+    """Replace per-model engine option values; omitted keys use defaults."""
+    services = _services(request)
+    entry = services.catalog.get(model_name)
+    if entry is None:
+        raise NotFound(f"No such model: {model_name}")
+    body = await _body(request)
+    engine = body.get("engine")
+    values = body.get("values")
+    if not isinstance(engine, str) or not engine:
+        raise Invalid("Missing engine")
+    if not isinstance(values, dict):
+        raise Invalid("values must be an object")
+    fields = _option_fields(entry, engine)
+    if not fields:
+        raise Invalid("This model and engine have no editable options")
+    cleaned = validate_values(fields, values)
+    await asyncio.to_thread(set_options, services.store, model_name, engine, cleaned)
+    return {"fields": fields, "values": cleaned}
 
 
 @router.get("/progress")

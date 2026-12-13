@@ -49,16 +49,22 @@ function storedSession() {
   }
 }
 
-async function api(path, {method = "GET", body, session = admin} = {}) {
+async function api(path, {method = "GET", body, session = admin, signal} = {}) {
   const headers = {};
   if (session) headers.Authorization = "Bearer " + session.token;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  let form;
+  if (body instanceof FormData) {
+    form = body;
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    form = JSON.stringify(body);
+  }
   const timeout = AbortSignal.timeout(method === "GET" ? 30000 : 120000);
   const response = await fetch("./admin/" + path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: session ? AbortSignal.any([timeout, session.controller.signal]) : timeout,
+    body: form,
+    signal: AbortSignal.any([timeout, session?.controller.signal, signal].filter(Boolean)),
   });
   const data = await response.json().catch(() => null);
   session?.controller.signal.throwIfAborted();
@@ -101,7 +107,7 @@ function bindForm(form, errorOutput, submit) {
 for (const dialog of document.querySelectorAll("dialog")) {
   dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
   dialog.addEventListener("cancel", event => {
-    if (dialog.querySelector("form[aria-busy]")) event.preventDefault();
+    if (dialog.id !== "test-dialog" && dialog.querySelector("form[aria-busy]")) event.preventDefault();
   });
 }
 
@@ -110,6 +116,8 @@ async function showAuth(notice = "", restore = false) {
   admin = undefined;
   if (!restore) saveSession(null);
   for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  releaseTestObjectUrls();
+  $("worker-urls").replaceChildren();
   $("connection-form").reset();
   $("token-form").reset();
   $("settings-form").reset();
@@ -273,12 +281,53 @@ $("toggle-nav").onclick = () => {
 for (const link of navigation) link.title = link.textContent.trim();
 
 const themes = ["System", "Light", "Dark"];
-let theme = 0;
-$("theme").onclick = () => {
+const themeStorageKey = "localrouter-theme";
+let theme = themes.indexOf(savedTheme() ?? "System");
+
+function savedTheme() {
+  try {
+    const value = localStorage.getItem(themeStorageKey);
+    return value && themes.includes(value) ? value : null;
+  } catch {
+    // storage blocked: theme lasts until reload
+    return null;
+  }
+}
+
+function applyTheme(name) {
+  if (name === "System") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.dataset.theme = name;
+}
+
+function setThemeName(element, name) {
+  element.textContent = "Theme: " + name;
+}
+
+function persistTheme(name) {
+  try {
+    localStorage.setItem(themeStorageKey, name);
+  } catch {
+    // storage blocked: theme lasts until reload
+  }
+}
+
+function cycleTheme() {
   theme = (theme + 1) % themes.length;
-  document.documentElement.dataset.theme = themes[theme];
-  setMessage("theme", "Theme: " + themes[theme]);
-};
+  const name = themes[theme];
+  applyTheme(name);
+  persistTheme(name);
+  setThemeName($("theme"), name);
+  setThemeName($("theme-app"), name);
+  setThemeName($("theme-mobile"), name);
+}
+
+applyTheme(themes[theme]);
+setThemeName($("theme"), themes[theme]);
+setThemeName($("theme-app"), themes[theme]);
+$("theme").onclick = cycleTheme;
+$("theme-app").onclick = cycleTheme;
+setThemeName($("theme-mobile"), themes[theme]);
+$("theme-mobile").onclick = cycleTheme;
 
 async function refresh(name, session = admin) {
   if (!session || session !== admin) return;
@@ -289,7 +338,9 @@ async function refresh(name, session = admin) {
   const errorOutput = $(name + "-error");
   errorOutput.textContent = "";
   try {
-    const data = await api(name, {session});
+    const data = name === "settings"
+      ? await Promise.all([api(name, {session}), api("engines", {session})])
+      : await api(name, {session});
     if (session !== admin || session.versions.get(name) !== version) return;
     render[name](data, session);
   } catch (error) {
@@ -385,6 +436,11 @@ function renderSlots(rows, session = admin) {
       ), "danger");
       clear.setAttribute("aria-label", "Clear " + row.name + " slot");
       actions.push(clear);
+      if (row.model && row.active && row.name !== "video" && row.name !== "music") {
+        const test = button("Test", () => openTestDialog(row));
+        test.setAttribute("aria-label", "Test " + row.name + " slot");
+        actions.push(test);
+      }
     }
     return record(title, details, actions);
   }), "No slots available.");
@@ -559,6 +615,236 @@ bindForm($("slot-form"), $("slot-error"), async () => {
   }
 });
 
+let testObjectUrls = [];
+
+function releaseTestObjectUrls() {
+  for (const url of testObjectUrls) URL.revokeObjectURL(url);
+  testObjectUrls = [];
+}
+
+function base64ToBlob(base64, mediaType) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], {type: mediaType});
+}
+
+function openTestDialog(row) {
+  const dialog = $("test-dialog");
+  const session = admin;
+  const form = $("test-form");
+  form.reset();
+  const inputs = $("test-inputs");
+  inputs.replaceChildren();
+  setMessage("test-title", "Test " + row.name + " slot");
+  setMessage("test-error");
+  $("test-reply").hidden = true;
+  setMessage("test-backend");
+  setMessage("test-time");
+  setMessage("test-text");
+  $("test-audio").removeAttribute("src");
+  $("test-image").removeAttribute("src");
+  releaseTestObjectUrls();
+
+  const slotName = row.name;
+  const text = node("textarea");
+  text.rows = 3;
+  text.required = true;
+  const voice = node("input");
+  voice.name = "voice";
+  voice.required = true;
+  voice.placeholder = "Voice supported by this backend";
+  const file = node("input");
+  file.type = "file";
+  file.required = true;
+
+  const textLabel = node("label", undefined);
+  textLabel.append(node("span", "Text"), text);
+  const voiceLabel = node("label", undefined);
+  voiceLabel.append(node("span", "Voice"), voice);
+  const fileLabel = node("label", undefined);
+  fileLabel.append(node("span", "File"), file);
+
+  const isText = ["chat", "decision", "cleanup", "embedding", "image"].includes(slotName);
+  const isSpeech = slotName === "speech";
+  const isFile = slotName === "transcription" || slotName === "ocr";
+
+  if (isText || isSpeech) {
+    text.placeholder = slotName === "decision" ? "Paste a JSON object" : "Enter text";
+    inputs.append(textLabel);
+    if (isSpeech) inputs.append(voiceLabel);
+  }
+  if (isFile) {
+    file.accept = slotName === "transcription" ? "audio/*" : "image/*";
+    fileLabel.append(node("p", slotName === "transcription" ? "Upload an audio file." : "Upload an image file.", "muted"));
+    inputs.append(fileLabel);
+  }
+
+  const firstField = inputs.querySelector("textarea, input");
+  if (firstField) firstField.toggleAttribute("autofocus", true);
+
+  let controller;
+  $("test-cancel").onclick = () => {
+    if (controller) controller.abort();
+    $("test-dialog").close();
+  };
+
+  const submitTest = async event => {
+    event.preventDefault();
+    if (form.hasAttribute("aria-busy")) return;
+    const submit = $("test-submit");
+    const error = $("test-error");
+    error.textContent = "";
+    form.setAttribute("aria-busy", "true");
+    submit.disabled = true;
+    controller = new AbortController();
+    const {signal} = controller;
+    $("test-reply").hidden = true;
+    $("test-audio").removeAttribute("src");
+    $("test-image").removeAttribute("src");
+    releaseTestObjectUrls();
+    const data = new FormData();
+    if (text.value) data.append("text", text.value);
+    if (voice.value) data.append("voice", voice.value);
+    if (file.files.length) data.append("file", file.files[0]);
+    try {
+      const result = await api("slots/" + encodeURIComponent(slotName) + "/test", {
+        method: "POST", body: data, session, signal,
+      });
+      if (signal.aborted || !dialog.open || session !== admin || form.onsubmit !== submitTest) return;
+      setMessage("test-backend", "Backend: " + result.backend);
+      setMessage("test-time", result.ms + " ms");
+      let text = result.text;
+      if (result.media_type === "application/json" && typeof text === "string") {
+        try { text = JSON.stringify(JSON.parse(text), null, 2); } catch { /* keep raw */ }
+      }
+      setMessage("test-text", text ?? "");
+      $("test-text").hidden = typeof text !== "string";
+      $("test-audio").hidden = !result.audio_base64;
+      $("test-image").hidden = !result.image_base64;
+      for (const [id, encoded, type] of [
+        ["test-audio", result.audio_base64, result.media_type],
+        ["test-image", result.image_base64, "image/png"],
+      ]) {
+        if (!encoded) continue;
+        const url = URL.createObjectURL(base64ToBlob(encoded, type));
+        testObjectUrls.push(url);
+        $(id).src = url;
+      }
+      $("test-reply").hidden = false;
+    } catch (failure) {
+      if (dialog.open && form.onsubmit === submitTest && session === admin) showError(error, failure);
+    } finally {
+      if (form.onsubmit === submitTest) {
+        form.removeAttribute("aria-busy");
+        submit.disabled = false;
+      }
+    }
+  };
+  form.onsubmit = submitTest;
+  form.removeAttribute("aria-busy");
+  $("test-submit").disabled = false;
+  dialog.showModal();
+  dialog.addEventListener("close", () => {
+    controller?.abort();
+    if (form.onsubmit !== submitTest) return;
+    form.onsubmit = null;
+    $("test-cancel").onclick = () => $("test-dialog").close();
+    releaseTestObjectUrls();
+    $("test-reply").hidden = true;
+    inputs.replaceChildren();
+    setMessage("test-error");
+    setMessage("test-backend");
+    setMessage("test-time");
+    setMessage("test-text");
+    $("test-audio").removeAttribute("src");
+    $("test-image").removeAttribute("src");
+  }, {once: true});
+}
+
+function openOptionsDialog(modelName, quant, engine) {
+  const dialog = $("options-dialog");
+  const form = $("options-form");
+  const submit = form.querySelector('button[type="submit"]');
+  const container = $("options-fields");
+  const helpPopover = $("help-popover");
+  const errorOutput = $("options-error");
+  const session = admin;
+  const controller = new AbortController();
+  const {signal} = controller;
+  const isCurrent = () => dialog.open && form.onsubmit === submitOptions && session === admin && !signal.aborted;
+  const path = "models/" + encodeURIComponent(modelName) + "/options";
+  container.replaceChildren();
+  helpPopover.hidePopover();
+  helpPopover.textContent = "";
+  setMessage("options-title", "Speed settings · " + modelName + " · " + quant + " / " + engine);
+  setMessage("options-error");
+  submit.disabled = true;
+  form.removeAttribute("aria-busy");
+
+  const submitOptions = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    setMessage("options-error");
+    form.setAttribute("aria-busy", "true");
+    submit.disabled = true;
+    try {
+      const values = Object.fromEntries([...container.querySelectorAll("input[name]")]
+        .filter(input => input.value !== "").map(input => [input.name, Number(input.value)]));
+      await api(path, {method: "PUT", body: {engine, values}, session, signal});
+      if (isCurrent()) dialog.close();
+    } catch (failure) {
+      if (isCurrent()) showError(errorOutput, failure);
+    } finally {
+      if (isCurrent()) {
+        form.removeAttribute("aria-busy");
+        submit.disabled = false;
+      }
+    }
+  };
+  form.onsubmit = submitOptions;
+  dialog.showModal();
+  dialog.addEventListener("close", () => {
+    controller.abort();
+    if (form.onsubmit !== submitOptions) return;
+    form.onsubmit = null;
+    helpPopover.hidePopover();
+    helpPopover.textContent = "";
+    container.replaceChildren();
+  }, {once: true});
+
+  api(path + "?engine=" + encodeURIComponent(engine), {session, signal}).then(({fields, values}) => {
+    if (!isCurrent()) return;
+    for (const field of fields) {
+      const input = node("input");
+      input.type = "number";
+      input.name = field.key;
+      input.min = String(field.min);
+      input.max = String(field.max);
+      input.value = values[field.key] == null ? "" : String(values[field.key]);
+      input.placeholder = "Default";
+      const label = node("label", field.label);
+      label.append(input);
+      const row = node("div", undefined, "option-field");
+      row.append(label);
+      if (field.help) {
+        const help = button("?", () => {
+          helpPopover.textContent = field.help;
+          helpPopover.togglePopover();
+        });
+        help.setAttribute("aria-label", "Help: " + field.label);
+        help.setAttribute("aria-controls", "help-popover");
+        row.append(help);
+      }
+      container.append(row);
+    }
+    submit.disabled = !fields.length;
+    if (document.activeElement === dialog.querySelector("[data-cancel]")) container.querySelector("input")?.focus();
+  }).catch(error => {
+    if (isCurrent()) showError(errorOutput, error);
+  });
+}
+
 function describeHardware(hardware) {
   if (!hardware) return "Hardware data unavailable.";
   const parts = [];
@@ -600,7 +886,13 @@ function renderModels({models, hardware}, session) {
         build.warning,
         build.note,
       ].filter(Boolean).join(" · ");
-      builds.append(record(name, information, [action]));
+      const actions = [action];
+      if (build.has_options) {
+        const speed = button("Speed", () => openOptionsDialog(model.name, build.quant, build.engine));
+        speed.setAttribute("aria-label", "Speed settings for " + model.title + " " + name);
+        actions.push(speed);
+      }
+      builds.append(record(name, information, actions));
     }
     if (!model.builds.length) builds.append(node("p", "No catalog builds.", "muted"));
     details.append(builds);
@@ -772,15 +1064,39 @@ function renderEngines(rows) {
   replaceRecords("engine-list", records, "No engines registered.");
 }
 
-function renderSettings(settings) {
-  $("settings-form").elements.url.value = settings.ollama_url || "";
-  $("settings-form").querySelector('button[type="submit"]').disabled = false;
+function renderSettings([settings, engines]) {
+  const form = $("settings-form");
+  const ollama = form.elements.url;
+  ollama.value = settings.ollama_url || "";
+  const container = $("worker-urls");
+  container.replaceChildren();
+  const workerKeys = new Set(engines.flatMap(engine => (engine.workers ?? []).map(worker => "worker_url_" + worker.name)));
+  for (const key of Object.keys(settings)) {
+    if (key.startsWith("worker_url_")) workerKeys.add(key);
+  }
+  for (const key of [...workerKeys].sort()) {
+    const service = key.slice("worker_url_".length);
+    const input = node("input");
+    input.type = "url";
+    input.name = key;
+    input.placeholder = "http://worker-" + service + ":8000";
+    input.value = settings[key] || "";
+    input.autocomplete = "off";
+    const label = node("label", undefined);
+    label.append(node("span", service + " worker URL"), input);
+    container.append(label);
+  }
+  form.querySelector('button[type="submit"]').disabled = false;
 }
 
 bindForm($("settings-form"), $("settings-error"), async form => {
   setMessage("settings-saved");
   const session = admin;
-  await api("settings", {method: "PUT", body: {ollama_url: form.elements.url.value.trim()}, session});
+  const body = {ollama_url: form.elements.url.value.trim()};
+  for (const input of $("worker-urls").querySelectorAll("input[name]")) {
+    body[input.name] = input.value.trim();
+  }
+  await api("settings", {method: "PUT", body, session});
   setMessage("settings-saved", "Settings saved.");
   void refresh("engines", session);
 });

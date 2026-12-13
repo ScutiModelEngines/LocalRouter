@@ -51,6 +51,7 @@
     </button>
     <a class="wordmark" href="#slots">LocalRouter</a>
     <span class="breadcrumb" id="breadcrumb"></span>
+    <button id="theme-app" class="theme" type="button">Theme: System</button>
     <span id="health" class="health" role="status"></span>
   </header>
   <nav id="nav" aria-label="Admin pages">
@@ -108,10 +109,11 @@
     </section>
 
     <section id="settings" aria-labelledby="settings-title" hidden>
-      <div class="page-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><button id="sign-out" type="button">Sign out</button></div>
+      <div class="page-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><div class="actions"><button id="theme-mobile" type="button">Theme: System</button><button id="sign-out" type="button">Sign out</button></div></div>
       <p id="session-error" class="error" role="alert"></p>
       <form id="settings-form" class="inline-form">
         <label>Ollama URL <input name="url" type="url" placeholder="http://ollama:11434" autocomplete="off"></label>
+        <div id="worker-urls"></div>
         <button type="submit" class="primary" disabled>Save changes</button>
         <p id="settings-error" class="error" role="alert"></p>
         <p id="settings-saved" role="status"></p>
@@ -190,6 +192,39 @@
       <button class="danger" type="submit"></button>
     </div>
   </form>
+</dialog>
+
+<dialog id="test-dialog" aria-labelledby="test-title">
+  <form id="test-form">
+    <h2 id="test-title">Test slot</h2>
+    <div id="test-inputs"></div>
+    <p id="test-error" class="error" role="alert"></p>
+    <div id="test-reply" hidden>
+      <p id="test-backend"></p>
+      <p id="test-time"></p>
+      <pre id="test-text" class="muted"></pre>
+      <audio id="test-audio" controls preload="none"></audio>
+      <img id="test-image" alt="Test result">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="test-cancel" data-cancel>Cancel</button>
+      <button type="submit" class="primary" id="test-submit">Test</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="options-dialog" aria-labelledby="options-title">
+  <form id="options-form">
+    <h2 id="options-title">Speed settings</h2>
+    <p id="options-note" class="muted">Changes apply the next time the slot loads.</p>
+    <div id="options-fields"></div>
+    <p id="options-error" class="error" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" data-cancel>Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+  <div id="help-popover" popover role="status"></div>
 </dialog>
 </body>
 </html>

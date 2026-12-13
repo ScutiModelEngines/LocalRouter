@@ -82,11 +82,13 @@ class WorkerEngine:
         models_dir: Path,
         catalog: dict[str, ModelEntry],
         url_for: Callable[[str], str],
+        options_for: Callable[[str, str], dict[str, int]] | None = None,
     ) -> None:
         self._client = client
         self._models_dir = Path(models_dir)
         self._catalog = catalog
         self._url_for = url_for
+        self._options_for = options_for
         self._weights_lock = asyncio.Lock()
 
     def _build_options(self) -> Iterator[dict[str, str]]:
@@ -116,6 +118,10 @@ class WorkerEngine:
         service = options["service"]
         url = await _worker_url(self._url_for, service)
         extra = {key: value for key, value in options.items() if key not in ("service", "repo", "files", "path", "base_url")}
+        # Saved per-model speed options (cpu_threads for whisper) go into the worker's /load options.
+        if service == "whisper" and self._options_for is not None:
+            saved = await asyncio.to_thread(self._options_for, entry.name, self.name)
+            extra.update(saved)
         # The current Whisper worker reads these values from options.
         extra.update(quant=quant, quant_model=options["repo"])
         body = {"model": entry.name, "quant": quant, "path": _relative_path(options["path"]), "options": extra}
