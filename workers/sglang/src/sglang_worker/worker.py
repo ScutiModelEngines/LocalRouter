@@ -1,111 +1,34 @@
 """Run Baidu's SGLang server for Unlimited OCR 2 as a child process in this container.
 
-The worker serves the LocalRouter contract on port 8000 and starts ``python -m
-sglang.launch_server`` on loopback port 10000 with the flags and ``SGLANG_UOCR_*``
-variables of the old ``OCR_SGLang_Model`` service (its ``src/engine.py``). Each
-``/v1/ocr`` request becomes one OpenAI-style chat call: the image as a ``data:`` URL
-and Baidu's parse prompt, answered with the parsed text. Weights come from the read-only
-volume; nothing downloads at run time. UNTESTED: the old service image was never built
-and this worker has never run on a GPU host.
+The worker serves the LocalRouter contract on port 8000 and starts the SGLang
+server (command and environment from the ``scuti_ocr_sglang`` library) as a
+child process on loopback port 10000, supervised and probed over HTTP through
+the library's ``SGLang`` client. Each ``/v1/ocr`` request becomes one
+``recognize`` call. Weights come from the read-only volume; nothing downloads
+at run time. UNTESTED: the old service image was never built and this worker
+has never run on a GPU host.
 """
 
 from __future__ import annotations
 
 import asyncio
-import base64
 import json
+import logging
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
 import httpx
-from worker_common import RunFile, RunRequest, RunResult, Worker, WorkerError
+from scuti_ocr_sglang import SGLang, server_command, server_env
+from scuti_ocr_sglang.server import ngram_processor
+from worker_common import RunRequest, RunResult, Worker, WorkerError
 
 INTERNAL_PORT = 10000
-SERVED_NAME = "Unlimited-OCR-2"  # --served-model-name; what the chat call's "model" field needs
 HEALTH_DEADLINE_SECONDS = 240  # under the router's 300 s load timeout; a slow load keeps going, runs stay busy
 RESTART_BACKOFF_SECONDS = 5.0
-CHAT_TIMEOUT = httpx.Timeout(280.0, connect=5.0)
 
-# Baidu's parse prompt, copied from the old service's OCR call (its playground body and docs).
-PARSE_PROMPT = "<PAGE><image>Multi page parsing."
-
-
-def _chat_body() -> dict[str, Any]:
-    """The OpenAI-style chat body the old service's OCR client sent, with its defaults.
-
-    The defaults are the old service's: its playground body (temperature,
-    skip_special_tokens, images_config, custom_params, max_tokens) and its settings
-    defaults for the server-side limits."""
-    return {
-        "model": SERVED_NAME,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "image_url", "image_url": {"url": ""}},
-                    {"type": "text", "text": PARSE_PROMPT},
-                ],
-            }
-        ],
-        "temperature": 0,
-        "skip_special_tokens": False,
-        "images_config": {"crop_mode": True},
-        "custom_params": {
-            "ngram_size": 35,
-            "window_size": 128,
-            "page_token_id": 128827,
-            "eos_token_id": 1,
-            "max_page_tokens": 20000,
-        },
-        "max_tokens": 2048,
-    }
-
-
-def server_env() -> dict[str, str]:
-    """The SGLANG_UOCR_* variables of Baidu's README, at the old service's defaults."""
-    return {
-        "HF_HUB_OFFLINE": "1",
-        "TRANSFORMERS_OFFLINE": "1",
-        "SGLANG_UOCR_EANABLE_DOC_LIMIT": "1",  # spelled as in the README
-        "SGLANG_UOCR_DOC_GUNDAM_PAGE_WINDOW": "10",
-        "SGLANG_UOCR_DOC_BASE_PAGE_WINDOW": "10",
-        "SGLANG_UOCR_MAX_PAGE_TOKENS": "20000",
-        "SGLANG_OPT_UOCR_SAM_REL_POS_BIAS_MB": "64",
-        "SGLANG_UOCR_SHM_WRAP_MODEL_DATA": "1",
-        "SGLANG_UOCR_SHM_WRAP_MIN_MB": "1",
-        "SGLANG_VLM_CACHE_SIZE_MB": "0",
-        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-    }
-
-
-def server_command(model_path: str) -> list[str]:
-    """``python -m sglang.launch_server`` with the flags of Baidu's README, as the old service ran it."""
-    return [
-        sys.executable, "-m", "sglang.launch_server",
-        "--model-path", model_path, "--served-model-name", SERVED_NAME,
-        "--chat-template", "unlimited-ocr", "--tokenizer-backend", "fastokens", "--tokenizer-worker-num", "8",
-        "--mem-fraction-static", "0.7", "--max-running-requests", "64", "--max-prefill-tokens", "2048",
-        "--enable-custom-logit-processor", "--enable-streaming-session", "--allow-auto-truncate", "--disable-radix-cache",
-        "--mm-preprocess-cache-size-mb", "0",
-        "--cuda-graph-backend-decode", "full", "--cuda-graph-max-bs-decode", "64",
-        "--cuda-graph-backend-prefill", "full", "--cuda-graph-max-bs-prefill", "16384",
-        "--cuda-graph-bs-prefill", "1024", "2048",
-        "--cuda-graph-config", '{"prefill": {"backend": "full", "full_prefill_max_req": 64}}',
-        "--host", "127.0.0.1", "--port", str(INTERNAL_PORT),
-    ]
-
-
-def ngram_processor() -> str | None:
-    """Baidu's no-repeat n-gram logit processor, as the SGLang wheel spells it; None when unavailable."""
-    try:
-        from sglang.srt.sampling.custom_logit_processor import DeepseekOCRNoRepeatNGramLogitProcessor
-
-        return DeepseekOCRNoRepeatNGramLogitProcessor.to_str()
-    except Exception:
-        return None
-
+_log = logging.getLogger(__name__)
 
 # Every file of baidu/Unlimited-OCR-2 the SGLang server reads from --model-path:
 # the checkpoint, its tokenizer, and the local modules its auto_map and sparse-attention
@@ -132,18 +55,6 @@ REQUIRED_FILES = (
 )
 
 
-def _image_media_type(file: RunFile) -> str | None:
-    """The media type for the data: URL, sniffed from the bytes themselves."""
-    data = file.data
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if len(data) > 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
-
-
 def _check_weights(directory: Path) -> None:
     """Every file SGLang reads from --model-path must be on the volume."""
     missing = [name for name in REQUIRED_FILES if not (directory / name).is_file()]
@@ -162,7 +73,7 @@ def _cuda_available() -> tuple[bool, bool]:
 
 
 class SGLangWorker(Worker):
-    """One supervised SGLang child process for Baidu Unlimited OCR 2, the way the old service ran it."""
+    """One supervised SGLang child process for Baidu Unlimited OCR 2."""
 
     slot = "ocr"
 
@@ -172,8 +83,8 @@ class SGLangWorker(Worker):
         self._process: asyncio.subprocess.Process | None = None
         self._supervisor: asyncio.Task | None = None
         self._ready = False
-        self._processor: str | None = None
         self._http = httpx.AsyncClient()
+        self._sglang = SGLang(f"http://127.0.0.1:{INTERNAL_PORT}", client=self._http)
 
     async def load(self, path: str, options: dict[str, Any]) -> None:
         directory = Path(path)
@@ -183,14 +94,15 @@ class SGLangWorker(Worker):
             raise WorkerError(503, "The SGLang runtime (torch) is missing from this worker image")
         if not has_cuda:
             raise WorkerError(503, "SGLang OCR needs an NVIDIA GPU with CUDA")
-        self._processor = await asyncio.to_thread(ngram_processor)
+        # The client calls this on each request; its first call imports sglang, so do that off the event loop.
+        await asyncio.to_thread(ngram_processor)
         await self._stop_child()
         self._directory = directory
+        self._ready = False
         self._process = await asyncio.create_subprocess_exec(
-            *server_command(str(directory)),
+            *server_command(str(directory), python=sys.executable, port=INTERNAL_PORT),
             env={**os.environ, **server_env()},
         )
-        self._ready = False
         self._supervisor = asyncio.create_task(self._supervise())
         # A load can outlive the router's load timeout: then this still succeeds and runs stay busy.
         await self._wait_ready(HEALTH_DEADLINE_SECONDS)
@@ -207,39 +119,24 @@ class SGLangWorker(Worker):
             raise WorkerError(422, "SGLang OCR only handles /v1/ocr")
         if len(request.files) != 1 or request.files[0].field != "file":
             raise WorkerError(422, "Send exactly one image part named file")
-        media = _image_media_type(request.files[0])
-        if media is None:
-            raise WorkerError(422, "Send a valid PNG, JPEG or WebP image")
         if self._process.returncode is not None:
             raise WorkerError(503, "The SGLang server stopped; the worker is restarting it, try again shortly")
         if not self._ready:
             raise WorkerError(503, "The SGLang server is still loading its weights, try again shortly")
 
-        body = _chat_body()
-        body["messages"][0]["content"][0]["image_url"]["url"] = (
-            f"data:{media};base64,{base64.b64encode(request.files[0].data).decode('ascii')}"
-        )
-        if self._processor:
-            body["custom_logit_processor"] = self._processor
-
         try:
-            response = await self._http.post(
-                f"http://127.0.0.1:{INTERNAL_PORT}/v1/chat/completions", json=body, timeout=CHAT_TIMEOUT
-            )
-        except httpx.HTTPError:
-            self._ready = False
-            raise WorkerError(503, "The SGLang server is not reachable") from None
-        if response.status_code != 200:
-            raise WorkerError(502, "The SGLang server rejected the parse call")
-        try:
-            text = response.json()["choices"][0]["message"]["content"]
-            if not isinstance(text, str):
-                raise TypeError
-        except (ValueError, KeyError, IndexError, TypeError):
-            raise WorkerError(502, "The SGLang server answered without a parsed text") from None
+            result = await self._sglang.recognize(request.files[0].data)
+        except ValueError as exc:
+            raise WorkerError(422, str(exc)) from exc
+        except RuntimeError as exc:
+            if isinstance(exc.__cause__, httpx.HTTPError):
+                self._ready = False
+                raise WorkerError(503, "The SGLang server is not reachable") from exc
+            _log.exception("The SGLang server rejected the parse call")
+            raise WorkerError(502, "The SGLang server rejected the parse call") from exc
 
         model = self.model or request.model
-        reply = json.dumps({"text": text, "confidence": None, "model": model}, ensure_ascii=False)
+        reply = json.dumps({"text": result.text, "confidence": None, "model": model}, ensure_ascii=False)
         return RunResult(body=reply.encode("utf-8"), media_type="application/json")
 
     # --- the child: started by load, probed and restarted by the supervisor, stopped by unload ---
@@ -261,12 +158,7 @@ class SGLangWorker(Worker):
         if self._process is None or self._process.returncode is not None:
             self._ready = False
             return
-        try:
-            self._ready = (
-                await self._http.get(f"http://127.0.0.1:{INTERNAL_PORT}/health", timeout=3.0)
-            ).status_code == 200
-        except httpx.HTTPError:
-            self._ready = False
+        self._ready = await self._sglang.ready()
 
     async def _supervise(self) -> None:
         """Keep the child running and ``_ready`` current, like the old service's supervise loop."""
@@ -284,7 +176,7 @@ class SGLangWorker(Worker):
             return
         self._ready = False
         self._process = await asyncio.create_subprocess_exec(
-            *server_command(str(self._directory)),
+            *server_command(str(self._directory), python=sys.executable, port=INTERNAL_PORT),
             env={**os.environ, **server_env()},
         )
 

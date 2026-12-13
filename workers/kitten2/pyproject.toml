@@ -5,16 +5,14 @@ description = "LocalRouter KittenTTS 2 text-to-speech worker (NVIDIA GPU)."
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "kittenml==0.9.4",
-    "numpy>=1.26",
+    "scuti-tts-kitten2",
     "torch==2.7.1",
     "torchaudio==2.7.1",
-    # 5.27.1 made Kitten2 stop after about half a second of audio; 5.22.1 is what the old service locked.
-    "transformers==5.22.1",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-tts-kitten2 = { url = "https://github.com/ScutiModelLibraries/scuti_tts_kitten2/archive/ae58a604bffc9147b83939c397ae4399a720ed10.tar.gz" }
 torch = { index = "pytorch-cu126" }
 torchaudio = { index = "pytorch-cu126" }
 

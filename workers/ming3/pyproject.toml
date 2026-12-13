@@ -2,28 +2,17 @@
 name = "ming3-worker"
 version = "0.1.0"
 description = "LocalRouter Ming3 text-to-speech worker (NVIDIA GPU)."
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "worker-common",
-    "numpy>=1.26",
+    "scuti-tts-ming3",
     "torch==2.6.0",
     "torchaudio==2.6.0",
-    "transformers==4.46.3",
-    "accelerate==1.3.0",
-    "x-transformers==2.9.2",
-    "diffusers==0.33.0",
-    "onnxruntime",
-    "inflect",
-    "einops",
-    "packaging",
-    "huggingface-hub>=0.26,<1",
-    "soundfile==0.12.1",
-    "tqdm",
-    "loguru",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-tts-ming3 = { url = "https://github.com/ScutiModelLibraries/scuti_tts_ming3/archive/30981f3aa22296728674fc5512cd8891119266cc.tar.gz" }
 torch = { index = "pytorch-cu124" }
 torchaudio = { index = "pytorch-cu124" }
 
@@ -37,4 +26,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ming3_worker", "src/_upstream"]
+packages = ["src/ming3_worker"]

@@ -6,10 +6,12 @@ requires-python = ">=3.12"
 dependencies = [
     "worker-common",
     "httpx>=0.27",
+    "scuti-ocr-sglang",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-ocr-sglang = { url = "https://github.com/ScutiModelLibraries/scuti_ocr_sglang/archive/9e6cfd11c0bfdf5ce119ad5604953d002b346cc7.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]

@@ -5,14 +5,16 @@ description = "LocalRouter Audio8-TTS-Realistic-Air text-to-speech worker (NVIDI
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "transformers>=4.57.0,<5",
-    "numpy>=1.26",
+    "scuti-tts-audio8",
     "torch==2.7.1",
+    "torchaudio==2.7.1",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-tts-audio8 = { url = "https://github.com/ScutiModelLibraries/scuti_tts_audio8/archive/831cdcbb75f7c95863e4a7f46967382b73750e2b.tar.gz" }
 torch = { index = "pytorch-cu126" }
+torchaudio = { index = "pytorch-cu126" }
 
 [[tool.uv.index]]
 name = "pytorch-cu126"

@@ -11,7 +11,7 @@ COPY workers/common /app/workers/common
 COPY workers/kitten2/pyproject.toml ./
 RUN uv sync --no-dev --no-install-project --no-cache
 
-# kittenml 0.9.4 looks up its default decoder at main. Seed that cache ref from a pinned snapshot.
+# scuti_tts_kitten2's load needs the kittenml decoder at main. Seed that cache ref from a pinned snapshot.
 RUN python - <<'PY'
 from pathlib import Path
 

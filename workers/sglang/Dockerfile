@@ -7,8 +7,7 @@
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/uv
 ENV PYTHONUNBUFFERED=1 PYTHONUTF8=1 SERVICE_PORT=8000 \
-    UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy PATH="/opt/venv/bin:$PATH" \
-    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy PATH="/opt/venv/bin:$PATH"
 WORKDIR /app/workers/sglang
 COPY workers/common /app/workers/common
 COPY workers/sglang/pyproject.toml ./
@@ -24,6 +23,8 @@ print(hf_hub_download("baidu/Unlimited-OCR-2", "wheel/sglang-0.5.20.dev13+g75b9b
 PY
 RUN uv pip install --python /opt/venv/bin/python --no-cache "$(cat /tmp/wheel.path)" pymupdf==1.27.2.2 fastokens==0.3.2 \
     && rm -f /tmp/wheel.path && rm -rf /opt/wheel
+
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 COPY workers/sglang/src ./src
 RUN uv pip install --python /opt/venv/bin/python --no-deps --no-cache .
