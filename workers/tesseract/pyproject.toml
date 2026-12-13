@@ -1,16 +1,16 @@
 [project]
 name = "tesseract-worker"
 version = "0.1.0"
-description = "LocalRouter Tesseract worker for English OCR on CPU."
+description = "LocalRouter tesseract worker: the scuti_ocr_tesseract library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "pillow>=10",
-    "pytesseract>=0.3.13",
+    "scuti-ocr-tesseract",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-ocr-tesseract = { url = "https://github.com/ScutiModelLibraries/scuti_ocr_tesseract/archive/2a09cc2ca15f5e7abd8de834a8a404d52a69b8e5.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]

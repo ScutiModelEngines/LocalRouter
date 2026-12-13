@@ -1,4 +1,9 @@
-"""LocalRouter worker for PP-OCRv5 OCR with PaddlePaddle on CPU."""
+"""LocalRouter PaddleOCR worker: the scuti_ocr_paddle library on CPU, serving ``/v1/ocr``.
+
+Loaded by the worker base package (:mod:`worker_common`), which owns the HTTP
+contract; this package only knows the library and the OCR request fields.
+Run as a module: ``python -m paddle_worker``.
+"""
 
 from .worker import PaddleOCRWorker
 

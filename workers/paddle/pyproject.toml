@@ -1,18 +1,16 @@
 [project]
 name = "paddle-worker"
 version = "0.1.0"
-description = "LocalRouter PaddleOCR worker for PP-OCRv5 mobile OCR on CPU."
+description = "LocalRouter PaddleOCR worker: the scuti_ocr_paddle library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "paddleocr",
-    "paddlepaddle",
-    "pillow>=10",
-    "numpy",
+    "scuti-ocr-paddle",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-ocr-paddle = { url = "https://github.com/ScutiModelLibraries/scuti_ocr_paddle/archive/47c4969c0eec2fa36be6216ce8196dd94322064c.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]

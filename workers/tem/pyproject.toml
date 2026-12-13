@@ -7,17 +7,14 @@ dependencies = [
     "worker-common",
     "torch==2.7.1",
     "torchvision==0.22.1",  # only for the ImageNet class names, as in the old service
-    "diffusers==0.34.0",  # the Stable Diffusion VAE that decodes the latents
-    "transformers==4.57.6",
-    "huggingface-hub==0.34.6",
-    "numpy>=2.1",
-    "pillow>=11",
+    "scuti-img-tem",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
 torch = { index = "pytorch-cu126" }
 torchvision = { index = "pytorch-cu126" }
+scuti-img-tem = { url = "https://github.com/ScutiModelLibraries/scuti_img_tem/archive/3ef9640e8c13efd12a4f061054c6f8306708cad8.tar.gz" }
 
 [[tool.uv.index]]
 name = "pytorch-cu126"

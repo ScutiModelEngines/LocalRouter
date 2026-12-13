@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# Build from LocalRouter so both worker packages are in the context.
-# CPU build only (PP-OCRv5 mobile det + rec): PaddlePaddle CPU and PaddleOCR from PyPI.
+# LocalRouter PaddleOCR worker: the scuti_ocr_paddle library (CPU) behind the worker contract.
+# Build context is the LocalRouter folder (needs workers/common and workers/paddle).
+# CPU build only (PP-OCRv5 mobile det + rec): PaddlePaddle and PaddleOCR come in with the library, from PyPI.
 # The paddleocr-vl catalog build has no worker image yet; it would need CUDA PaddlePaddle
 # and a vLLM model server in one container and has never been tested.
 # libgomp1: libpaddle.so needs OpenMP. libgl1 and libglib2.0-0: PaddleX pulls opencv-contrib-python (not headless), which needs them.

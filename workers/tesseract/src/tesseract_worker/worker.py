@@ -1,111 +1,58 @@
-"""Recognize one image using the active Tesseract build."""
+"""LocalRouter's tesseract worker: a thin adapter over the scuti_ocr_tesseract library.
+
+``load`` builds a library ``Tesseract`` from the weights folder (one build,
+CPU; each call starts its own Tesseract process); ``run`` hands the uploaded
+image to ``Tesseract.recognize`` and returns its text and confidence as JSON.
+The library validates the image and guards recognition; its exception text
+reaches the router only when the library rejected the request (the 422
+cases).
+"""
 
 from __future__ import annotations
 
-import asyncio
-import io
 import json
-import math
-import shlex
-import shutil
+import logging
 from pathlib import Path
 from typing import Any
 
-import pytesseract
-from PIL import Image
+from scuti_ocr_tesseract import Tesseract
 from worker_common import RunRequest, RunResult, Worker, WorkerError
 
+_log = logging.getLogger(__name__)
+
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-MAX_PIXELS = 16_000_000
-TIMEOUT_SECONDS = 110
-
-
-def _summarize_words(data: dict[str, list[Any]]) -> tuple[str, float | None]:
-    """Preserve line breaks and average valid, nonempty word confidences."""
-    lines: list[str] = []
-    words: list[str] = []
-    previous_line = None
-    score_total = 0.0
-    word_count = 0
-    for index, value in enumerate(data["text"]):
-        word = value.strip()
-        if data["level"][index] != 5 or not word:
-            continue
-        score = float(data["conf"][index])
-        if not math.isfinite(score) or not 0 <= score <= 100:
-            continue
-        line = tuple(data[key][index] for key in ("page_num", "block_num", "par_num", "line_num"))
-        if previous_line is not None and line != previous_line:
-            lines.append(" ".join(words))
-            words = []
-        words.append(word)
-        previous_line = line
-        score_total += score
-        word_count += 1
-    if words:
-        lines.append(" ".join(words))
-    return "\n".join(lines), score_total / word_count if word_count else None
-
-
-def _recognize(data: bytes, directory: Path) -> tuple[str, float | None]:
-    """Decode one static image and run Tesseract against the selected tessdata directory."""
-    try:
-        with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as image:
-            if image.width * image.height > MAX_PIXELS:
-                raise WorkerError(422, f"The image exceeds {MAX_PIXELS:,} pixels")
-            if getattr(image, "n_frames", 1) != 1:
-                raise WorkerError(422, "Send one static PNG, JPEG or WebP image")
-            image.load()
-            try:
-                words = pytesseract.image_to_data(
-                    image,
-                    lang="eng",
-                    config=f"--oem 1 --tessdata-dir {shlex.quote(str(directory))}",
-                    output_type=pytesseract.Output.DICT,
-                    timeout=TIMEOUT_SECONDS,
-                )
-            except (OSError, RuntimeError) as exc:
-                raise WorkerError(502, "Tesseract recognition failed or timed out") from exc
-    except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-        raise WorkerError(422, "Send a valid PNG, JPEG or WebP image") from exc
-
-    return _summarize_words(words)
-
-
-def _check_weights(directory: Path) -> None:
-    """Check that the selected build has readable English weights."""
-    try:
-        with (directory / "eng.traineddata").open("rb") as weights:
-            if not weights.read(1):
-                raise WorkerError(503, "Tesseract weights are empty")
-    except FileNotFoundError as exc:
-        raise WorkerError(409, "Tesseract English weights are missing") from exc
-    except OSError as exc:
-        raise WorkerError(503, "Tesseract weights are unreadable") from exc
-    if shutil.which("tesseract") is None:
-        raise WorkerError(503, "Tesseract executable is missing")
 
 
 class TesseractWorker(Worker):
-    """One active tessdata directory. Each run starts its own Tesseract process."""
+    """One scuti_ocr_tesseract build, CPU only, one recognition at a time
+    (the library runs its own Tesseract process per call)."""
 
     slot = "ocr"
 
     def __init__(self) -> None:
         super().__init__()
-        self._directory: Path | None = None
+        self._tesseract: Tesseract | None = None
 
     async def load(self, path: str, options: dict[str, Any]) -> None:
-        directory = Path(path)
-        await asyncio.to_thread(_check_weights, directory)
-        self._directory = directory
+        # The weights path already ends with the build name, e.g. .../tesseract/fast.
+        folder, build = Path(path).parent, Path(path).name
+        try:
+            tesseract = await Tesseract.load(folder, build)
+        except ValueError as exc:
+            raise WorkerError(422, "quant must be fast or accurate") from exc
+        except FileNotFoundError as exc:
+            raise WorkerError(409, "Tesseract English weights are missing") from exc
+        except RuntimeError as exc:
+            _log.exception("tesseract load failed")
+            raise WorkerError(503, "Tesseract failed to load") from exc
+        self._tesseract = tesseract
 
     async def unload(self) -> None:
-        self._directory = None
+        self._tesseract = None
 
     async def run(self, request: RunRequest) -> RunResult:
-        directory = self._directory
-        if directory is None:
+        tesseract = self._tesseract
+        if tesseract is None:
             raise WorkerError(503, "nothing loaded")
         if request.route != "/v1/ocr":
             raise WorkerError(422, "Tesseract only handles /v1/ocr")
@@ -116,7 +63,17 @@ class TesseractWorker(Worker):
         if len(data) > MAX_UPLOAD_BYTES:
             raise WorkerError(413, "The image exceeds 10 MiB")
 
-        text, confidence = await asyncio.to_thread(_recognize, data, directory)
+        try:
+            result = await tesseract.recognize(data)
+        except ValueError as exc:
+            raise WorkerError(422, str(exc)) from exc
+        except RuntimeError as exc:
+            _log.exception("recognition failed")
+            raise WorkerError(502, "Tesseract recognition failed or timed out") from exc
+
         model = self.model or request.model
-        body = json.dumps({"text": text, "confidence": confidence, "model": model}, ensure_ascii=False)
+        body = json.dumps(
+            {"text": result.text, "confidence": result.confidence, "model": model},
+            ensure_ascii=False,
+        )
         return RunResult(body=body.encode("utf-8"), media_type="application/json")
