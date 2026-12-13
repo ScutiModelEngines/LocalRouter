@@ -105,6 +105,20 @@ def test_kitten2_cloning(monkeypatch):
     assert status(lambda: speech(worker, files=clip, input="hi", voice="Bella", reference_text="said")) == 422
 
 
+def test_audio8_cloning(monkeypatch):
+    module = import_module("audio8_worker.worker")
+    fake = Fake()
+    monkeypatch.setattr(module, "Audio8", fake)
+    worker = module.Audio8Worker()
+    asyncio.run(worker.load("/models/w", {"quant": "float32"}))
+    clip = (RunFile("reference", "a.wav", "audio/wav", b"clip"),)
+    speech(worker, files=clip, input="hi", reference_text="said")
+    assert fake.call[1] == {"voice": None, "speed": 1.0, "reference": b"clip", "reference_text": "said"}
+    assert status(lambda: speech(worker, files=clip, input="hi")) == 422
+    assert status(lambda: speech(worker, files=clip * 2, input="hi", reference_text="said")) == 422
+    assert status(lambda: speech(worker, files=clip, input="hi", voice="none", reference_text="said")) == 422
+
+
 def test_sglang(monkeypatch):
     module = import_module("sglang_worker.worker")
     worker = module.SGLangWorker()

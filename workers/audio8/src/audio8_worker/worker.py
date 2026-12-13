@@ -1,8 +1,9 @@
 """Audio8-TTS-Realistic-Air speech behind the LocalRouter worker contract.
 
 A thin adapter over ``scuti_tts_audio8``: the library loads, warms up and runs
-the model, including text splitting. Built-in voices only — voice ``none`` and
-no reference clips (the pinned revision ships no voice clips).
+the model, including text splitting. Voice ``none`` for built-in speech, or
+zero-shot cloning from one reference clip with its ``reference_text`` (the
+pinned revision ships no voice clips).
 """
 
 from __future__ import annotations
@@ -53,14 +54,32 @@ class Audio8Worker(Worker):
             raise WorkerError(422, f"unknown route {request.route!r}")
 
         payload = request.json or {}
-        voice = payload.get("voice")
-        if not isinstance(voice, str) or voice != "none":
-            raise WorkerError(422, 'voice must be "none": Audio8 ships no built-in voice clips and takes no reference clips')
         if payload.get("response_format", "wav") != "wav":
             raise WorkerError(422, "only wav is supported")
 
+        voice = payload.get("voice")
+        if request.files:
+            said = payload.get("reference_text")
+            if (
+                voice is not None
+                or len(request.files) != 1
+                or not isinstance(said, str)
+                or not said.strip()
+            ):
+                raise WorkerError(
+                    422, "voice cloning needs one reference clip, its reference_text and no voice"
+                )
+        elif not isinstance(voice, str) or voice != "none":
+            raise WorkerError(422, 'voice must be "none": Audio8 ships no built-in voice clips')
+
         try:
-            wav = await audio8.synthesize(payload.get("input"), voice="none", speed=payload.get("speed", 1.0))
+            wav = await audio8.synthesize(
+                payload.get("input"),
+                voice=voice,
+                speed=payload.get("speed", 1.0),
+                reference=request.files[0].data if request.files else None,
+                reference_text=payload.get("reference_text") if request.files else None,
+            )
         except ValueError as exc:
             raise WorkerError(422, str(exc)) from exc
         except RuntimeError as exc:
