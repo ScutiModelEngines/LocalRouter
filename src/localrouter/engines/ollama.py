@@ -190,7 +190,7 @@ class OllamaEngine:
     async def download(self, entry: ModelEntry, quant: str, progress: Progress) -> None:
         """Pull weights through /api/pull, then rebuild with the build's renderer/parser."""
         model = entry.source(quant, "ollama")
-        progress.start(f"Downloading {model}", None)
+        progress.start(model, None)  # the page adds "Downloading"
         try:
             async with self.client.stream(
                 "POST", f"{await self._url()}/api/pull", json={"model": model, "stream": True}, timeout=3600.0,
