@@ -1,15 +1,16 @@
 [project]
 name = "piper-worker"
 version = "0.1.0"
-description = "LocalRouter Piper text-to-speech worker (CPU)."
+description = "LocalRouter piper worker: the scuti_tts_piper library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "piper-tts==1.8.0",
+    "scuti-tts-piper",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-tts-piper = { url = "https://github.com/ScutiModelLibraries/scuti_tts_piper/archive/b2e9dbfee7bf271bd21c2b7aecfbaafaa5c2455c.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]

@@ -1,25 +1,20 @@
 [project]
 name = "paradee-worker"
 version = "0.1.0"
-description = "LocalRouter Paradee CPU speech worker."
+description = "LocalRouter paradee worker: the scuti_tts_paradee library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
     "worker-common",
-    "numpy",
-    "paradee @ https://github.com/sahilmahendrakar/paradee/archive/refs/tags/v1.2.tar.gz",
-    # Install Misaki's spaCy model in the image so phonemization works offline.
-    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+    "scuti-tts-paradee",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-tts-paradee = { url = "https://github.com/ScutiModelLibraries/scuti_tts_paradee/archive/f17fac7c87abe07e2441be37d5c68e00578f6622.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/paradee_worker"]

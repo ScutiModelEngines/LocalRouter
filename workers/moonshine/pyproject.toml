@@ -1,15 +1,16 @@
 [project]
 name = "moonshine-worker"
 version = "0.1.0"
-description = "LocalRouter Moonshine transcription worker using CPU ONNX Runtime."
+description = "LocalRouter moonshine worker: the scuti_stt_moonshine library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
-    "worker-common[audio]",
-    "useful-moonshine-onnx==20251121",
+    "worker-common",
+    "scuti-stt-moonshine",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-stt-moonshine = { url = "https://github.com/ScutiModelLibraries/scuti_stt_moonshine/archive/5a5862438133f8996e636a3fcb8a761d19a2ad6a.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]
