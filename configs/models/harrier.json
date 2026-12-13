@@ -1,0 +1,26 @@
+{
+  "name": "harrier",
+  "title": "Harrier",
+  "slot": "embedding",
+  "repo": "microsoft/harrier-oss-v1-0.6b",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bfloat16",
+      "file_mb": 1204,
+      "engines": {
+        "worker": {
+          "service": "embed",
+          "repo": "microsoft/harrier-oss-v1-0.6b",
+          "revision": "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+          "path": "microsoft/harrier-oss-v1-0.6b",
+          "files": "config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,model.safetensors"
+        }
+      },
+      "requires": {
+        "gpu": true,
+        "vram_mb": 1600
+      }
+    }
+  ]
+}

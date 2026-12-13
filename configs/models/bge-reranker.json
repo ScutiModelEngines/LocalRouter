@@ -1,0 +1,26 @@
+{
+  "name": "bge-reranker",
+  "title": "BGE Reranker",
+  "slot": "rerank",
+  "repo": "BAAI/bge-reranker-v2-m3",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bfloat16",
+      "file_mb": 2294,
+      "engines": {
+        "worker": {
+          "service": "rerank",
+          "repo": "BAAI/bge-reranker-v2-m3",
+          "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+          "path": "BAAI/bge-reranker-v2-m3",
+          "files": "config.json,sentencepiece.bpe.model,special_tokens_map.json,tokenizer.json,tokenizer_config.json,model.safetensors"
+        }
+      },
+      "requires": {
+        "gpu": true,
+        "vram_mb": 1300
+      }
+    }
+  ]
+}

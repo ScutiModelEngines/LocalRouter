@@ -22,6 +22,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
+from starlette.datastructures import FormData
 
 from .contract import RunFile, RunRequest, Worker, WorkerError
 
@@ -58,6 +59,8 @@ def create_app(worker: Worker) -> FastAPI:
             body: dict[str, Any] = await request.json()
         except (json.JSONDecodeError, ValueError):
             return _error(422, "load body is not JSON")
+        if not isinstance(body, dict):
+            return _error(422, "load body must be an object")
         model = body.get("model")
         path = body.get("path")
         if not isinstance(model, str) or not isinstance(path, str) or not path:
@@ -92,16 +95,16 @@ def create_app(worker: Worker) -> FastAPI:
             worker.options = {}
         return JSONResponse({})
 
-    @app.post("/run")
-    async def run(request: Request) -> Response:
-        form = await request.form()
+    async def parse_run(form: FormData) -> RunRequest | Response:
         meta_raw = form.get("meta")
         if not isinstance(meta_raw, str):
             return _error(422, "multipart needs a text part named meta")
         try:
             meta: dict[str, Any] = json.loads(meta_raw)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             return _error(422, "meta part is not JSON")
+        if not isinstance(meta, dict):
+            return _error(422, "meta part must be an object")
         route = meta.get("route")
         model = meta.get("model")
         if not isinstance(route, str) or not isinstance(model, str):
@@ -124,23 +127,45 @@ def create_app(worker: Worker) -> FastAPI:
                         data=await upload.read(),
                     )
                 )
-        payload = RunRequest(
+        return RunRequest(
             route=route,
             model=model,
             json=json_body,
             form={str(k): str(v) for k, v in form_fields.items()},
             files=tuple(files),
         )
+
+    async def run_locked(payload: RunRequest) -> Response:
         if worker.model is None:
             return _error(503, "nothing loaded")
-        async with worker._lock:
-            try:
-                result = await worker.run(payload)
-            except WorkerError as exc:
-                return _error(exc.status, exc.message)
-            except Exception:
-                return _error(502, "worker failed")
+        if worker.model != payload.model:
+            return _error(503, "requested model is no longer loaded")
+        try:
+            result = await worker.run(payload)
+        except WorkerError as exc:
+            return _error(exc.status, exc.message)
+        except Exception:
+            return _error(502, "worker failed")
         return Response(content=result.body, media_type=result.media_type, status_code=result.status)
+
+    @app.post("/run")
+    async def run(request: Request) -> Response:
+        # Embed and rerank use only the meta field. Queued requests wait before their body is parsed.
+        if worker.slot in ("embedding", "rerank"):
+            content_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+            if content_type != "multipart/form-data":
+                return _error(422, "run needs multipart/form-data")
+            async with worker._lock:
+                async with request.form(max_files=0, max_fields=1, max_part_size=32 * 1024 * 1024) as form:
+                    payload = await parse_run(form)
+                return await run_locked(payload) if isinstance(payload, RunRequest) else payload
+
+        async with request.form(max_part_size=32 * 1024 * 1024) as form:
+            payload = await parse_run(form)
+        if isinstance(payload, Response):
+            return payload
+        async with worker._lock:
+            return await run_locked(payload)
 
     return app
 

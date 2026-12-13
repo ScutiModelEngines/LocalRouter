@@ -1,0 +1,31 @@
+[project]
+name = "embed-worker"
+version = "0.1.0"
+description = "LocalRouter embed worker: the Harrier and Gemma2 embedding libraries behind the worker contract."
+requires-python = ">=3.12"
+dependencies = [
+    "worker-common",
+    "scuti-emb-harrier",
+    "scuti-emb-gemma2",
+    "torch",
+    "torchvision",
+]
+
+[tool.uv.sources]
+worker-common = { path = "../common" }
+scuti-emb-harrier = { url = "https://github.com/ScutiModelLibraries/scuti_emb_harrier/archive/f2936927fbce7f3cda09287a1b269563ed492a35.tar.gz" }
+scuti-emb-gemma2 = { url = "https://github.com/ScutiModelLibraries/scuti_emb_gemma2/archive/7b16ed5925e9823789ce0eb4faf2c2002258b128.tar.gz" }
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/embed_worker"]

@@ -1,0 +1,26 @@
+{
+  "name": "qwen3-reranker",
+  "title": "Qwen 3 Reranker",
+  "slot": "rerank",
+  "repo": "Qwen/Qwen3-Reranker-0.6B",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bfloat16",
+      "file_mb": 1204,
+      "engines": {
+        "worker": {
+          "service": "rerank",
+          "repo": "Qwen/Qwen3-Reranker-0.6B",
+          "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+          "path": "Qwen/Qwen3-Reranker-0.6B",
+          "files": "config.json,generation_config.json,tokenizer.json,tokenizer_config.json,model.safetensors"
+        }
+      },
+      "requires": {
+        "gpu": true,
+        "vram_mb": 1700
+      }
+    }
+  ]
+}

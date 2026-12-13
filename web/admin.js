@@ -665,13 +665,23 @@ function openTestDialog(row) {
   const fileLabel = node("label", undefined);
   fileLabel.append(node("span", "File"), file);
 
-  const isText = ["chat", "decision", "cleanup", "embedding", "image"].includes(slotName);
+  const isText = ["chat", "decision", "cleanup", "embedding", "image", "rerank"].includes(slotName);
   const isSpeech = slotName === "speech";
   const isFile = slotName === "transcription" || slotName === "ocr";
 
   if (isText || isSpeech) {
-    text.placeholder = slotName === "decision" ? "Paste a JSON object" : "Enter text";
+    text.placeholder = slotName === "decision" ? "Paste a JSON object" : slotName === "rerank" ? "Enter query" : "Enter text";
     inputs.append(textLabel);
+    if (slotName === "rerank") {
+      const docs = node("textarea");
+      docs.name = "documents";
+      docs.rows = 5;
+      docs.required = true;
+      docs.placeholder = "Enter documents, one per line";
+      const docsLabel = node("label", undefined);
+      docsLabel.append(node("span", "Documents"), docs);
+      inputs.append(docsLabel);
+    }
     if (isSpeech) inputs.append(voiceLabel);
   }
   if (isFile) {
@@ -705,6 +715,8 @@ function openTestDialog(row) {
     releaseTestObjectUrls();
     const data = new FormData();
     if (text.value) data.append("text", text.value);
+    const docs = form.querySelector('textarea[name="documents"]');
+    if (docs && docs.value) data.append("documents", docs.value);
     if (voice.value) data.append("voice", voice.value);
     if (file.files.length) data.append("file", file.files[0]);
     try {

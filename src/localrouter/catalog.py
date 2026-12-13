@@ -14,7 +14,7 @@ from .core.records import Build, ModelEntry, Requirements
 
 CAPABILITIES = frozenset({"tools", "thinking", "vision"})
 ENGINES = frozenset({"ollama", "llamacpp", "worker"})
-SLOT_NAMES = ("chat", "speech", "transcription", "embedding", "image", "video", "music", "decision", "ocr", "cleanup")
+SLOT_NAMES = ("chat", "speech", "transcription", "embedding", "rerank", "image", "video", "music", "decision", "ocr", "cleanup")
 ENGINE_FIELDS = {
     # (required, optional) options of a build
     "ollama": (frozenset(), frozenset({"model", "renderer", "parser"})),
@@ -47,7 +47,7 @@ def _requires(path: Path, raw: object) -> Requirements:
         if not isinstance(raw.get(key, False), bool):
             raise CatalogError(f"{path.name}: requires.{key} must be true or false")
     for key in ("cpu_flags", "arch"):
-        value = raw.get(key, ())
+        value = raw.get(key, [])
         if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
             raise CatalogError(f"{path.name}: requires.{key} must be a list of non-empty strings")
     return Requirements(raw.get("ram_mb", 0), raw.get("vram_mb", 0), raw.get("gpu", False),

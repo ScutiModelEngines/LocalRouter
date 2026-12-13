@@ -6,7 +6,7 @@
 |---|---|
 | `name` | The value of the `model` field in `POST /v1/chat`. Must equal the file name. |
 | `title` | The label on the admin page. |
-| `slot` | Which slot this model serves: `chat`, `decision`, `embedding`, etc. |
+| `slot` | Which slot this model serves: `chat`, `decision`, `embedding`, `rerank`, etc. |
 | `repo` | HuggingFace repository of the GGUF files. May be empty when `model` is set on all ollama builds. |
 | `capabilities` | Any of `tools`, `thinking`, `vision`. A request that uses one the model lacks gets 422. |
 | `builds` | The builds listed under the model on the admin page, original or quantized: `quant`, `file_mb`, `note`, `requires` (optional), and `engines`. |

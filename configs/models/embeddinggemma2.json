@@ -1,0 +1,26 @@
+{
+  "name": "embeddinggemma2",
+  "title": "Embedding Gemma 2",
+  "slot": "embedding",
+  "repo": "google/embeddinggemma-2",
+  "capabilities": [],
+  "builds": [
+    {
+      "quant": "bfloat16",
+      "file_mb": 1553,
+      "engines": {
+        "worker": {
+          "service": "embed",
+          "repo": "google/embeddinggemma-2",
+          "revision": "f9972ac22e696a105c482202646979e33e4b5a1e",
+          "path": "google/embeddinggemma-2",
+          "files": "config.json,modules.json,config_sentence_transformers.json,sentence_bert_config.json,1_Pooling/config.json,2_Normalize/config.json,chat_template.jinja,tokenizer.model,tokenizer.json,tokenizer_config.json,preprocessor_config.json,processor_config.json,model.safetensors"
+        }
+      },
+      "requires": {
+        "gpu": true,
+        "vram_mb": 3900
+      }
+    }
+  ]
+}

@@ -144,6 +144,7 @@ _TEST_ROUTES = {
     "transcription": "/v1/audio/transcriptions",
     "ocr": "/v1/ocr",
     "image": "/v1/images/generations",
+    "rerank": "/v1/rerank",
 }
 _MAX_TEST_BODY = 25 * 1024 * 1024
 
@@ -191,6 +192,14 @@ async def _test_run_request(slot: str, form, text: str | None) -> RunRequest:
         payload = {"text": text, "styling": "casual", "structure": "prose", "context": "general"}
     elif slot == "embedding":
         payload = {"input": text}
+    elif slot == "rerank":
+        raw_documents = form.get("documents")
+        if not isinstance(raw_documents, str):
+            raise Invalid("documents must be a text field")
+        documents = [line for line in raw_documents.splitlines() if line.strip()]
+        if not 1 <= len(documents) <= 1000:
+            raise Invalid("Enter 1 to 1000 non-blank documents, one per line")
+        payload = {"query": text, "documents": documents, "return_documents": True}
     elif slot == "speech":
         voice = form.get("voice")
         if not isinstance(voice, str) or not voice.strip():
@@ -219,6 +228,10 @@ def _test_output(slot: str, result: RunResult) -> dict:
             if not isinstance(vector, list) or not vector:
                 raise ValueError
             return {"media_type": "text/plain", "text": f"Dimensions: {len(vector)}; first 8: {vector[:8]}"}
+        if slot == "rerank":
+            results = json.loads(result.body)["results"]
+            output = [f"{rank}. {r['relevance_score']:.3f}  {r['document']['text']}" for rank, r in enumerate(results, 1)]
+            return {"media_type": "text/plain", "text": "\n".join(output)}
         if slot == "image":
             image = json.loads(result.body)["data"][0]["b64_json"]
             if not isinstance(image, str) or not image:
