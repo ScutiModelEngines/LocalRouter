@@ -1,15 +1,16 @@
 [project]
 name = "whisper-worker"
 version = "0.1.0"
-description = "LocalRouter whisper worker: faster-whisper (CPU) behind the worker contract."
+description = "LocalRouter whisper worker: the scuti_stt_whisper library (CPU) behind the worker contract."
 requires-python = ">=3.12"
 dependencies = [
-    "worker-common[audio]",
-    "faster-whisper>=1.1",
+    "worker-common",
+    "scuti-stt-whisper",
 ]
 
 [tool.uv.sources]
 worker-common = { path = "../common" }
+scuti-stt-whisper = { url = "https://github.com/ScutiModelLibraries/scuti_stt_whisper/archive/8c656ac90ebc7bfda84953d1280dedca4628cc0a.tar.gz" }
 
 [build-system]
 requires = ["hatchling"]
