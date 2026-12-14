@@ -30,6 +30,45 @@
           "path": "rhasspy/piper-voices"
         }
       }
+    },
+    {
+      "quant": "en_US-hfc_female-medium",
+      "file_mb": 63,
+      "note": "US English HFC female voice, medium quality. ONNX and config: 63 MB.",
+      "engines": {
+        "worker": {
+          "service": "piper",
+          "repo": "rhasspy/piper-voices",
+          "files": "en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx,en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx.json",
+          "path": "rhasspy/piper-voices"
+        }
+      }
+    },
+    {
+      "quant": "en_US-danny-low",
+      "file_mb": 63,
+      "note": "US English Danny voice, low quality. ONNX and config: 63 MB.",
+      "engines": {
+        "worker": {
+          "service": "piper",
+          "repo": "rhasspy/piper-voices",
+          "files": "en/en_US/danny/low/en_US-danny-low.onnx,en/en_US/danny/low/en_US-danny-low.onnx.json",
+          "path": "rhasspy/piper-voices"
+        }
+      }
+    },
+    {
+      "quant": "en_US-ryan-low",
+      "file_mb": 63,
+      "note": "US English Ryan voice, low quality. ONNX and config: 63 MB.",
+      "engines": {
+        "worker": {
+          "service": "piper",
+          "repo": "rhasspy/piper-voices",
+          "files": "en/en_US/ryan/low/en_US-ryan-low.onnx,en/en_US/ryan/low/en_US-ryan-low.onnx.json",
+          "path": "rhasspy/piper-voices"
+        }
+      }
     }
   ]
 }
