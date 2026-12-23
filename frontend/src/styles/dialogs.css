@@ -1,0 +1,50 @@
+/* Room outside every dialog to press, so it can be closed there. */
+:root { --modal-gap-x: 48px; --modal-gap-y: 48px; }
+@media (max-width: 767px) { :root { --modal-gap-x: 12px; --modal-gap-y: 56px; } }
+@media (max-height: 480px) { :root { --modal-gap-x: 56px; --modal-gap-y: 12px; } }
+dialog, [popover] { color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: var(--radius); }
+
+/* Without data-size: small, as high as its content. */
+dialog { width: min(480px, 100vw - 2 * var(--modal-gap-x)); max-width: none; max-height: calc(var(--view-height) - 2 * var(--modal-gap-y)); padding: 16px; padding-inline-end: calc(16px - var(--sb)); overflow-y: auto; scrollbar-gutter: stable; }
+/* medium, large, xlarge: fixed size. Put the content in .dialog-body, which scrolls, and the buttons in .dialog-actions. */
+dialog[data-size] { width: min(var(--dialog-width), 100vw - 2 * var(--modal-gap-x)); height: min(var(--dialog-height), var(--view-height) - 2 * var(--modal-gap-y)); padding-inline-end: 16px; overflow: hidden; scrollbar-gutter: auto; }
+dialog[data-size=medium] { --dialog-width: 640px; --dialog-height: 600px; }
+dialog[data-size=large] { --dialog-width: 900px; --dialog-height: 720px; }
+dialog[data-size=xlarge] { --dialog-width: 1280px; --dialog-height: 860px; }
+dialog:is([data-size], [data-side])[open], dialog:is([data-size], [data-side]) > form { display: flex; flex-direction: column; min-height: 0; }
+dialog:is([data-size], [data-side]) > form { flex: 1; }
+dialog:is([data-size], [data-side]) .dialog-body { flex: 1; display: grid; align-content: start; gap: 16px; min-height: 0; margin-inline-end: calc(-1 * var(--sb)); overflow-y: auto; scrollbar-gutter: stable; }
+
+/* Drawer: data-side left, right or bottom. Same parts inside as a sized dialog. */
+dialog[data-side] { inset: 0 auto 0 0; width: min(400px, 100vw - 56px); height: var(--view-height); max-height: none; margin: 0; padding-inline-end: 16px; border-width: 0 1px 0 0; border-radius: 0; overflow: hidden; scrollbar-gutter: auto; --from: translateX(-100%); }
+dialog[data-side=right] { inset: 0 0 0 auto; border-width: 0 0 0 1px; --from: translateX(100%); }
+dialog[data-side=bottom] { inset: auto 0 0; width: 100vw; height: auto; max-height: calc(var(--view-height) - 56px); border-width: 1px 0 0; --from: translateY(100%); }
+
+dialog::backdrop { background: #0e1112b8; }
+dialog h2 { margin-bottom: 8px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dialog-actions button:not(.icon-button) { min-width: 88px; }
+
+/* dialog-motion.ts keeps a closing dialog open and sets data-closing while modal-off plays, then really closes it. */
+dialog[open] { animation: modal-on 340ms cubic-bezier(.2, .6, .3, 1) backwards; }
+dialog[open]::backdrop { animation: backdrop-on 300ms ease-out backwards; }
+dialog[open][data-closing] { animation: modal-off 300ms cubic-bezier(.55, 0, .35, 1) both; pointer-events: none; }
+dialog[open][data-closing]::backdrop { animation: backdrop-off 300ms ease-in both; }
+dialog[data-side][open] { animation: drawer-on 280ms cubic-bezier(.2, .8, .2, 1) backwards; }
+dialog[data-side][open][data-closing] { animation: drawer-off 200ms ease-in both; }
+@keyframes drawer-on { from { transform: var(--from); } }
+@keyframes drawer-off { to { transform: var(--from); } }
+@keyframes modal-on {
+  0% { transform: scale(0, .008); filter: brightness(40); opacity: 0; }
+  15% { transform: scale(.06, .008); filter: brightness(40); opacity: 1; }
+  50% { transform: scale(1, .008); filter: brightness(40); opacity: 1; }
+  100% { transform: scale(1, 1); filter: brightness(1); opacity: 1; }
+}
+@keyframes modal-off {
+  0% { transform: scale(1, 1); filter: brightness(1); opacity: 1; }
+  55% { transform: scale(1, .008); filter: brightness(40); opacity: 1; }
+  85% { transform: scale(.06, .008); filter: brightness(40); opacity: 1; }
+  100% { transform: scale(0, .008); filter: brightness(40); opacity: 0; }
+}
+@keyframes backdrop-on { from { opacity: 0; } }
+@keyframes backdrop-off { to { opacity: 0; } }

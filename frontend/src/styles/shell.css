@@ -1,0 +1,61 @@
+/* AppShell: header, sidebar, content panel (landscape) and page header, bottom bar (portrait). */
+.shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--view-height); background: var(--bg); }
+.shell-head { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px; background: var(--bg); }
+.shell-toggle { width: 40px; height: 32px; display: grid; place-items: center; padding: 0; flex: none; color: var(--muted); }
+.shell-toggle .icon { width: 16px; height: 16px; }
+.shell-toggle:hover:not(:disabled) { color: var(--text); background: var(--nav); }
+.shell-title { display: inline-block; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.shell-title:hover { color: var(--text); }
+.shell-title:active { transform: scale(.97); }
+.shell-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.shell-crumbs { height: 24px; padding-inline-start: 16px; border-inline-start: 1px solid var(--line); line-height: 24px; }
+
+.shell-body { display: flex; min-height: 0; }
+.shell-rail { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 1px; width: 216px; flex: none; padding: 8px; background: var(--bg); overflow: hidden; transition: width .3s cubic-bezier(.2, .8, .2, 1); }
+.shell.collapsed .shell-rail { width: 56px; }
+/* The selected background slides between items: 32px high, 1px apart. */
+.shell-rail::before { content: ""; position: absolute; inset: 8px 8px auto; height: 32px; border-radius: var(--radius); background: var(--nav); opacity: 0; transform: translateY(calc(var(--at) * 33px)); transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .12s; }
+.shell-rail.selected::before { opacity: 1; }
+.shell-nav { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius); background: none; color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer; font-size: 13px; transition: color .15s; }
+.shell-nav .icon { width: 16px; height: 16px; }
+.shell-nav span:not(.spinner) { clip-path: inset(0 0 0 0); transition: clip-path .3s cubic-bezier(.2, .8, .2, 1); }
+.shell.collapsed .shell-nav span:not(.spinner) { clip-path: inset(0 100% 0 0); }
+.shell-rail .shell-nav:hover { color: var(--text); background: var(--nav); }
+.shell-rail .shell-nav[aria-current="page"] { color: var(--accent); background: none; font-weight: 600; }
+/* Dragging a page: the held one follows the pointer, the others make room. */
+.shell-rail a.shell-nav { touch-action: none; user-select: none; }
+.shell-rail.dragging .shell-nav { cursor: grabbing; }
+.shell-rail.dragging .shell-nav:not(.held) { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.shell-rail .shell-nav.held { z-index: 2; color: var(--text); background: var(--nav); }
+.shell-rail .shell-nav.held[aria-current="page"] { color: var(--accent); }
+.shell-rail.dragging-page::before { transition: none; }
+.shell-nav .spinner { width: 16px; height: 16px; flex: none; }
+.shell-nav:active { transform: scale(.97); }
+.shell-nav:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.shell-tip { position: fixed; z-index: 50; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 12px; white-space: nowrap; pointer-events: none; transform: translateY(-50%); }
+
+.shell-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0 8px 8px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.shell-view { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.shell-mhead { display: none; }
+.shell-tabs { display: none; }
+
+@media (max-width: 767px) {
+  .shell { grid-template-rows: minmax(0, 1fr) auto; padding-block-start: env(safe-area-inset-top); }
+  .shell-head, .shell-rail { display: none; }
+  .shell-main { margin: 0; border: 0; border-radius: 0; background: var(--bg); }
+  .shell-mhead { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; flex: none; background: var(--bg); }
+  .shell-mhead .shell-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .shell-mhead .icon-button { width: 44px; height: 44px; margin-inline-end: -8px; }
+  .shell-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 64px; padding-block-end: env(safe-area-inset-bottom); background: var(--bg); }
+  .shell-tabs .shell-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; color: var(--muted); text-decoration: none; font-size: 11px; }
+  .shell-tabs .shell-tab .icon { width: 24px; height: 24px; }
+  .shell-tabs .shell-tab[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  /* With more than five entries only the open one keeps its label. */
+  .shell-tabs:has(> :nth-child(6)) .shell-tab:not([aria-current="page"]) span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .shell-tabs .shell-tab:active { transform: scale(.97); }
+  .shell-tabs .shell-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .icon-button { width: 44px; height: 44px; }
+  .segmented :is(a, button) { min-height: 44px; }
+  .primary:not(.icon-button), .secondary:not(.icon-button), button.error:not(.icon-button), .dialog-actions button:not(.icon-button) { min-height: 44px; }
+  textarea, select, input:not([type=checkbox], [type=radio], [type=range]) { font-size: 16px; }
+}

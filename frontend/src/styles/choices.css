@@ -1,0 +1,47 @@
+/* Toggles and radios in a list, input group, floating label, file. */
+.choices { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices > legend { padding: 0 0 4px; font-size: 12px; font-weight: 600; }
+.check { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 32px; cursor: pointer; }
+.check input[type=radio] { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.check:has(:disabled) { color: var(--muted); cursor: not-allowed; }
+
+/* A whole card is the choice. The input is there for the keyboard and the reader; the colour shows the choice. */
+.choice-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-cards > legend { padding: 0 0 4px; font-size: 12px; font-weight: 600; }
+.choice-card { position: relative; display: grid; gap: 2px; align-content: start; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow-wrap: anywhere; cursor: pointer; transition: background-color .12s, border-color .12s; }
+.choice-card:hover { border-color: var(--muted); }
+.choice-card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice-card:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.choice-card:has(input:disabled) { border-color: var(--line); color: var(--muted); opacity: .5; cursor: not-allowed; }
+.choice-card > input:is([type=checkbox], [type=radio]) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+
+/* Filters that go on and off beside each other. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 32px; padding: 4px 12px; border-color: var(--line); color: var(--muted); }
+.chip:hover:not(:disabled) { border-color: var(--muted); }
+.chip[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.field input[type=file] { padding: 3px; }
+::file-selector-button { min-height: 28px; margin-inline-end: 10px; padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--radius); color: var(--text); background: var(--surface); font: inherit; cursor: pointer; }
+::file-selector-button:hover { background: var(--hover); }
+
+/* One field with text or buttons joined to it. The box around them carries the border and the focus ring. */
+.input-group { display: flex; align-items: stretch; min-width: 0; min-height: 36px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); transition: background-color .12s; }
+.panel .input-group { background: var(--panel); }
+.input-group:focus-within { background: var(--hover); }
+.input-group:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.input-group > input:not([type=checkbox]) { flex: 1; width: 100%; min-width: 0; min-height: 0; border: 0; background: none; outline: 0; }
+.input-group > span { display: flex; align-items: center; padding: 0 10px; color: var(--muted); white-space: nowrap; }
+.input-group > span:first-child { border-inline-end: 1px solid var(--line); }
+.input-group > .lead:first-child { border: 0; padding-inline-end: 0; }
+.input-group > span:last-child { border-inline-start: 1px solid var(--line); }
+.input-group > .icon-button { position: relative; inset: auto; width: 28px; height: 28px; align-self: center; margin-inline: 4px; }
+.input-group > .icon-button::before { content: ""; position: absolute; inset: -8px -4px; }
+
+/* The label starts inside the field and moves up. The input needs placeholder=" ". */
+.floating { position: relative; display: block; }
+.floating > input:not([type=checkbox]) { width: 100%; height: 48px; padding: 18px 12px 4px; }
+.floating > label { position: absolute; inset: 0 auto auto 13px; line-height: 48px; color: var(--muted); pointer-events: none; transform-origin: 0 0; transition: transform .15s ease-out; }
+.floating > input:is(:focus, :not(:placeholder-shown)) + label { transform: translateY(-3px) scale(.84); line-height: 30px; }
+.hint.positive { color: var(--positive); }
+@media (max-width: 767px) { .check, .chip, .input-group { min-height: 44px; } }

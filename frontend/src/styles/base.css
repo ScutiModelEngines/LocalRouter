@@ -1,0 +1,161 @@
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+[data-fade-top] { mask-image: linear-gradient(to bottom, transparent, #000 18px); }
+[data-fade-bottom] { mask-image: linear-gradient(to top, transparent, #000 18px); }
+[data-fade-top][data-fade-bottom] { mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+body { margin: 0; color: var(--text); background: var(--bg); overflow: hidden; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 15px; }
+h3 { font-size: 14px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--text); }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+
+/* Every focusable control starts rounded, so its focus ring is rounded too. */
+button, select, input, textarea, summary, a, [tabindex], [role=button], [role=tab], [role=menuitem], [role=option] { border-radius: var(--radius); }
+button { background: transparent; border: 1px solid transparent; padding: 6px 10px; transition: background-color .12s, border-color .12s, color .12s, transform 80ms; }
+button:hover:not(:disabled), summary:hover { background: var(--hover); }
+button:active:not(:disabled) { background: var(--pressed-bg); }
+button:not(.icon-button):active:not(:disabled) { transform: scale(.97); }
+button:disabled, textarea:disabled { cursor: default; color: var(--muted); }
+:is(button, input, select, textarea):disabled:not([aria-busy=true]), [aria-disabled=true]:not([data-pressing]) { opacity: .5; cursor: not-allowed; }
+.menu button:disabled { cursor: not-allowed; }
+/* A press never leaves a focus outline (ui/press-focus.ts); the keyboard brings it back. */
+:root { --focus: var(--accent); }
+:root[data-press] { --focus: transparent; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* A dialog always shows which button Enter presses, also when a mouse press opened it. */
+dialog button[autofocus]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+select, input:not([type=checkbox], [type=radio], [type=range]) { background: var(--surface); border: 1px solid var(--edge); padding: 6px 9px; }
+input::-ms-reveal, input::-ms-clear, input::-webkit-search-cancel-button { display: none; }
+/* The focused text field is lighter. */
+input, textarea { transition: background-color .12s; }
+input:not([type=checkbox], [type=radio], [type=range]):focus, textarea:focus { background: var(--hover); }
+.password-field:focus-within > .icon-button:hover { background: var(--pressed-bg); } /* still shows on the lighter field */
+
+.icon { display: block; width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button { width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; flex: none; color: var(--muted); }
+a.icon-button:hover { background: var(--hover); }
+a.icon-button:active { background: var(--pressed-bg); }
+.icon-button[aria-expanded=true], .icon-button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+.icon-button:disabled { background: transparent; }
+.modal-close { color: var(--error); }
+.modal-close:hover:not(:disabled) { color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+.icon-button.error:hover:not(:disabled) { color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+
+.primary { color: var(--primary-ink); background: var(--primary); border-color: transparent; font-weight: 650; }
+.primary:hover:not(:disabled) { color: var(--primary-ink); background: var(--primary-hover); }
+.primary:active:not(:disabled) { background: var(--primary-active); }
+.primary:disabled { color: var(--muted); background: var(--disabled-bg); }
+.secondary { border-color: var(--edge); background: var(--surface); }
+.secondary:hover:not(:disabled) { border-color: var(--muted); background: var(--hover); }
+.secondary:active:not(:disabled) { background: var(--pressed-bg); }
+.secondary:disabled { border-color: var(--line); background: transparent; color: var(--muted); }
+.secondary.error { color: var(--error); border-color: color-mix(in srgb, var(--error) 55%, var(--edge)); }
+.secondary.error:hover:not(:disabled) { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+a:is(.primary, .secondary) { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.secondary { border: 1px solid var(--edge); color: var(--text); }
+.primary:not(.icon-button), .secondary:not(.icon-button), button.error:not(.icon-button) { padding: 5px 12px; min-height: 32px; }
+/* A labelled primary button is a pill; every other button keeps --radius. */
+.primary:not(.icon-button) { border-radius: 999px; }
+button.error:not(.icon-button):not(.secondary) { border-color: color-mix(in srgb, var(--error) 55%, var(--edge)); }
+button.error:not(.icon-button):not(.secondary):hover:not(:disabled) { color: var(--error); border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+/* The button to the next step: three arrows run through it on hover. Their box has the button's background, so it hides the letters it passes. */
+.next-button:is(.primary, .secondary) { position: relative; overflow: hidden; padding-inline-end: 50px; }
+.next-arrows { position: absolute; inset-block: 0; right: 10px; display: flex; align-items: center; padding-inline: 2px; background: inherit; pointer-events: none; }
+.next-arrows .icon { stroke-width: 3; }
+.next-arrows .icon + .icon { margin-inline-start: -9px; }
+.next-button.sliding .next-arrows { animation: next-arrows 320ms; }
+@keyframes next-arrows { 0% { right: 10px; animation-timing-function: ease-in; } 30% { right: -42px; } 30.1% { right: 100%; animation-timing-function: ease-out; } 100% { right: 10px; } }
+.icon-button.primary { color: var(--primary-ink); background: var(--primary); }
+.icon-button.primary:hover:not(:disabled) { color: var(--primary-ink); background: var(--primary-hover); }
+.icon-button.primary:active:not(:disabled) { background: var(--primary-active); }
+.icon-button.primary:disabled { color: var(--muted); background: var(--disabled-bg); }
+
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.mono, code, pre { font-family: ui-monospace, Consolas, "Liberation Mono", monospace; }
+.number { font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.spread { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.icon-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.positive { color: var(--positive); }
+.error { color: var(--error); }
+.dot { width: 8px; height: 8px; display: inline-block; flex: none; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--positive); }
+.dot.running { background: var(--accent); }
+.dot.fail { background: var(--error); }
+pre { padding: 8px 10px; background: var(--bg); border-radius: var(--radius); margin: 0; overflow: auto; font-size: 12px; }
+:is(p, li) code:not(pre code) { background: var(--code-bg); border-radius: var(--radius); padding: 2px 7px; font-size: .9em; }
+
+/* Scrollbars: keep the gutter, thumb only, no arrow buttons. */
+:is(pre, textarea, .menu-body, .shell-view) { scrollbar-gutter: stable; }
+::-webkit-scrollbar { width: var(--sb); height: var(--sb); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sb-thumb); background-clip: padding-box; border: 2px solid transparent; border-radius: var(--radius); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 70%, transparent); background-clip: padding-box; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) transparent; } }
+
+.spinner { width: 13px; height: 13px; border: 2px solid color-mix(in srgb, var(--muted) 40%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: spin .85s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+/* Press feedback (usePress.ts): the button keeps its size, ignores clicks, shows loading or the result. */
+[data-pressing] { pointer-events: none; }
+/* The other labels of a button, one per line, so it is wide enough for each of them. */
+[data-widest]::before { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+.icon-button[data-done] { color: var(--accent); }
+.icon-button[data-failed] { color: var(--error); }
+.icon-button[data-loading] .icon { visibility: hidden; }
+.icon-button[data-loading] > * { grid-area: 1 / 1; place-self: center; }
+.press-spinner { margin: 0; }
+button[data-pressing]:not(.icon-button) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+button[data-done]:not(.icon-button, .primary) { color: var(--accent); }
+button[data-failed]:not(.icon-button, .primary) { color: var(--error); }
+[data-dots]::after { content: ""; animation: dots 1.2s steps(1) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+[data-pressed] { animation: press-pop 180ms ease-out; }
+@keyframes press-pop { 50% { transform: scale(.9); } }
+.icon-button:is([data-done], [data-failed]) .icon { animation: copy-pop 360ms cubic-bezier(.2, .8, .3, 1.4); }
+@keyframes copy-pop { 0% { transform: scale(.5) rotate(-12deg); opacity: .4; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+.code { position: relative; min-width: 0; }
+.copy-corner { position: absolute; top: 4px; right: 4px; }
+/* Beside the scrollbar, and readable over a long line. */
+.code > .copy-corner { right: var(--sb); width: 28px; height: 28px; }
+.code > .copy-corner:not(:hover, :active) { background: var(--bg); }
+.code > .copy-corner::before { content: ""; position: absolute; inset: -4px 0 -4px -12px; }
+.code:has(> .copy-corner) > pre { min-height: 36px; padding-inline-end: 40px; }
+.copy-tip { max-width: min(320px, 90vw); position: fixed; inset: auto; margin: 0; padding: 4px 9px; font-size: 12px; font-weight: 600; color: var(--accent); pointer-events: none; overflow: visible; }
+.copy-tip:popover-open { animation: menu-in 120ms ease-out backwards; }
+.copy-tip:popover-open:not([data-placed]) { visibility: hidden; }
+
+/* A choice of two to five: the views of a page, a period. */
+.segmented { --n: 2; --at: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); justify-self: start; width: min(100%, var(--n) * 140px); padding: 3px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.segmented:has(> :nth-child(3)) { --n: 3; }
+.segmented:has(> :nth-child(4)) { --n: 4; }
+.segmented:has(> :nth-child(5)) { --n: 5; }
+.segmented:has(> :nth-child(2)[aria-current]) { --at: 1; }
+.segmented:has(> :nth-child(3)[aria-current]) { --at: 2; }
+.segmented:has(> :nth-child(4)[aria-current]) { --at: 3; }
+.segmented:has(> :nth-child(5)[aria-current]) { --at: 4; }
+.segmented::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); border-radius: var(--radius); background: var(--pressed-bg); transform: translateX(calc(var(--at) * 100%)); transition: transform .18s ease; }
+.segmented :is(a, button) { position: relative; display: grid; place-items: center; min-height: 32px; padding: 4px 12px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.segmented :is(a, button):is(:hover, [aria-current]) { color: var(--text); }
+.segmented button { border: 0; }
+.segmented button:is(:hover, :active):not(:disabled) { background: none; transform: none; } /* only the text lights up, as on links */
+
+/* Accordions: one boxed row with a chevron on the right that turns when open. */
+:root { interpolate-size: allow-keywords; }
+details { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: clip; }
+summary { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; list-style: none; font-weight: 600; user-select: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 7px; height: 7px; margin-inline-start: auto; flex: none; border: solid var(--muted); border-width: 2px 2px 0 0; rotate: 45deg; transition: rotate .2s; }
+details[open] > summary::after { rotate: 135deg; }
+summary:focus-visible { outline-offset: -2px; } /* the box clips an outer outline */
+details > :not(summary) { margin: 12px 14px; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size .2s, content-visibility .2s allow-discrete; }
+details[open]::details-content { block-size: auto; }

@@ -1,0 +1,15 @@
+/* Alerts (AlertBox.vue) and toasts (ToastHost.vue). StackList.vue lays them over each other. */
+:root { --warning: light-dark(#805300, #f0cf8a); }
+.alert { --tone: var(--accent); display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); overflow-wrap: anywhere; }
+.alert[data-tone=positive] { --tone: var(--positive); }
+.alert[data-tone=warning] { --tone: var(--warning); }
+.alert[data-tone=error] { --tone: var(--error); }
+.alert > .icon { margin-block-start: 2px; color: var(--tone); }
+.alert > .grow { min-width: 0; }
+.alert > .icon-button { margin: -6px -6px -6px 0; }
+
+.toasts { position: fixed; inset: auto 16px 16px auto; width: min(360px, 100vw - 32px); margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
+.toasts:not(:popover-open) { display: none; }
+.toasts .stack { pointer-events: auto; }
+.toasts .item:not(.behind) .alert { box-shadow: 0 8px 24px #0000004d; }
+@media (max-width: 767px) { .toasts { inset-block-end: calc(72px + env(safe-area-inset-bottom)); } .alert > .icon-button { margin: -10px -10px -10px 0; } }

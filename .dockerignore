@@ -4,6 +4,8 @@
 __pycache__
 .pytest_cache
 tests
+**/node_modules
+web
 .env
 .env.*
 data/

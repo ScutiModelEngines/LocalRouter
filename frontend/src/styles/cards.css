@@ -1,0 +1,19 @@
+/* Cards of the Slots, Connections and Tokens pages. The title is a .row-open, so the whole card can be pressed. */
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.card { --tone: var(--muted); position: relative; display: grid; gap: 16px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: border-color .15s, background-color .12s; }
+.card:hover { border-color: var(--edge); }
+.card:has(.row-open):hover { background: var(--hover); }
+.card:has(.row-open:active) { background: var(--pressed-bg); }
+.card[data-tone=ok] { --tone: var(--positive); }
+.card[data-tone=fail] { --tone: var(--error); }
+.card > header { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.card > header > .icon-button { position: relative; z-index: 1; margin-inline-start: -10px; }
+.card .mark { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); font-size: 17px; font-weight: 650; }
+.card .mark .icon { width: 20px; height: 20px; }
+.card .titles { flex: 1; min-width: 0; }
+.card h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.card h3 .row-open { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.card dl { display: grid; gap: 12px; margin: 0; }
+.card dt { color: var(--muted); font-size: 12px; }
+.card dd { min-height: 1lh; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.card dd.mono { font-weight: 400; }

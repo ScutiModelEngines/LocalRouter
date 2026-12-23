@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fafafa, #080808);
+  --panel: light-dark(#ffffff, #161616);
+  --surface: light-dark(#fafafa, #242424);
+  --hover: light-dark(#f2f2f2, #2e2e2e);
+  --nav: light-dark(#eeeeee, #242424);
+  --line: light-dark(#0000001a, #ffffff1a);
+  --edge: light-dark(#00000033, #ffffff33);
+  --text: light-dark(#161616, #fafafa);
+  --muted: light-dark(#5c5c5c, #aeaeae);
+  --accent: light-dark(#3b5cf6, #a2bcff);
+  --accent-ink: light-dark(#ffffff, #161616);
+  --positive: light-dark(#1b6b3a, #a8dba6);
+  --error: light-dark(#b3261e, #f0aaa7);
+  --free: light-dark(#dbdbdb, #3a3a3a);
+  --accent-hover: light-dark(#0b34f4, #c3d4fd);
+  --accent-active: light-dark(#0b34f4, #7698fd);
+  --accent-soft: light-dark(color-mix(in srgb, #3b5cf6 10%, #ffffff), color-mix(in srgb, #a2bcff 14%, #161616));
+  --pressed-bg: light-dark(#eeeeee, #3a3a3a);
+  --disabled-bg: light-dark(#eeeeee, #242424);
+  --code-bg: light-dark(#f2f2f2, #080808);
+  --primary: light-dark(#161616, #ffffff);
+  --primary-ink: light-dark(#ffffff, #161616);
+  --primary-hover: light-dark(#2e2e2e, #eeeeee);
+  --primary-active: light-dark(#3a3a3a, #dbdbdb);
+  /* Series in this order, checked for colour blindness on --surface. */
+  --chart-1: light-dark(#257de0, #338ced);
+  --chart-2: light-dark(#f47230, #e76624);
+  --chart-3: light-dark(#00b894, #00a888);
+  --chart-4: light-dark(#f2a600, #d28e05);
+  --chart-5: light-dark(#ee7fac, #e24d8b);
+  --chart-6: light-dark(#008a17, #0aac23);
+  --chart-bar: light-dark(#8f8f8f, #b9b9b9);
+  --chart-bad: light-dark(#ec4647, #eb6263);
+  --chart-grid: light-dark(#00000012, #ffffff14);
+  --radius: 6px;
+  --view-height: 100vh;
+  --sb: 10px;
+  --sb-thumb: color-mix(in srgb, var(--muted) 45%, transparent);
+  font: 13px/1.55 "Inter Variable", system-ui, "Segoe UI", sans-serif;
+}
+
+@supports (height: 100dvh) { :root { --view-height: 100dvh; } }
+
+/* On the root (theme.ts), or on any box that shows the other theme. */
+[data-theme] { color: var(--text); }
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }

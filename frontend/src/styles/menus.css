@@ -1,0 +1,31 @@
+/* Dropdowns: the items slide in one by one from the button's side, and leave back toward it in reverse order.
+   --rank and --count come from positionMenu (useMenuPosition.ts). */
+.menu { --menu-max: min(300px, 55vh); --from: 8px; position: fixed; inset: auto; margin: 0; padding: 4px; min-width: 148px; max-width: calc(100vw - 16px); max-height: var(--menu-max); overflow: hidden; animation: menu-out calc(110ms + var(--count, 0) * 14ms) linear; }
+.menu[data-side=above] { --from: 10px; }
+.menu[data-side=below] { --from: -10px; }
+.menu:popover-open { animation: menu-in 120ms ease-out backwards; }
+.menu button { animation: menu-item-out 110ms ease-in both; animation-delay: calc((var(--count, 1) - 1 - var(--rank, 0)) * 14ms); }
+.menu:popover-open button { animation: menu-item-in 170ms cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(var(--rank, 0) * 18ms); }
+@keyframes menu-in { from { opacity: 0; } }
+@keyframes menu-out { 0% { display: block; overlay: auto; } 100% { display: none; overlay: none; } }
+@keyframes menu-item-in { from { opacity: 0; transform: translateY(var(--from)); } }
+@keyframes menu-item-out { to { opacity: 0; transform: translateY(var(--from)); } }
+/* A menu stays invisible until positionMenu has placed it. */
+.menu:popover-open:not([data-placed]) { visibility: hidden; }
+.menu-body { position: relative; max-height: calc(var(--menu-max) - 10px); overflow: auto; }
+.menu button { display: block; position: relative; z-index: 1; text-align: left; width: 100%; }
+.menu button[aria-pressed=true] { color: var(--accent); }
+.menu button:is(:hover, :active):not(:disabled) { background: transparent; }
+.menu-indicator { position: absolute; inset-inline: 0; top: 0; height: 0; border-radius: var(--radius); background: var(--surface); pointer-events: none; opacity: 0; transition: transform 120ms ease, height 120ms ease, opacity 90ms ease; }
+.menu-indicator.visible { opacity: 1; }
+.menu hr { height: 8px; margin: 0; border: 0; }
+.menu button .icon { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; vertical-align: -2px; }
+
+/* Selects shown as a button that opens a .menu. */
+.dropdown-button { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 8px 12px; text-align: left; background: var(--surface); border: 1px solid var(--edge); transition: border-color .18s ease-out, background-color .12s; }
+.dropdown-button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-button > .icon:last-child { margin-inline-start: auto; width: 13px; height: 13px; }
+.dropdown-button .icon:not(:last-child) { width: 14px; height: 14px; }
+.fields .row .dropdown-button { flex: 1; }
+.dropdown-button:hover:not(:disabled) { background: var(--hover); }
+@media (max-width: 767px) { .menu button, .dropdown-button { min-height: 44px; } }
