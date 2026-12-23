@@ -1,0 +1,251 @@
+services:
+  router:
+    build: .
+    image: localrouter:${SERVICE_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      SERVICE_PORT: 29656
+      SERVICE_OLLAMA_URL: http://ollama:11434
+      SERVICE_MODELS_DIR: /models
+      SERVICE_DATA_DIR: /data
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "${SERVICE_BIND:-0.0.0.0}:${SERVICE_PORT:-29656}:29656"
+    volumes:
+      - localrouter_data:/data
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:29656/health')"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+    networks: [localrouter]
+
+  ollama:
+    image: ollama/ollama:0.40.16
+    restart: unless-stopped
+    profiles: ["ollama", "cpu"]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}  # default is small; coding clients send long prompts
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [localrouter]
+
+  bitnet:
+    build: ./sidecars/bitnet
+    image: localrouter_bitnet:latest
+    restart: on-failure
+    profiles: ["bitnet", "cpu"]
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-whisper:
+    build:
+      context: .
+      dockerfile: workers/whisper/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_whisper:latest
+    restart: unless-stopped
+    profiles: ["whisper", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-moonshine:
+    build:
+      context: .
+      dockerfile: workers/moonshine/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_moonshine:latest
+    restart: unless-stopped
+    profiles: ["moonshine", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-piper:
+    build:
+      context: .
+      dockerfile: workers/piper/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_piper:latest
+    restart: unless-stopped
+    profiles: ["piper", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-paradee:
+    build:
+      context: .
+      dockerfile: workers/paradee/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_paradee:latest
+    restart: unless-stopped
+    profiles: ["paradee", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-tesseract:
+    build:
+      context: .
+      dockerfile: workers/tesseract/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_tesseract:latest
+    restart: unless-stopped
+    profiles: ["tesseract", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-kitten2:
+    build:
+      context: .
+      dockerfile: workers/kitten2/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_kitten2:latest
+    restart: unless-stopped
+    profiles: ["kitten2", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-tem:
+    build:
+      context: .
+      dockerfile: workers/tem/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_tem:latest
+    restart: unless-stopped
+    profiles: ["tem", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-audio8:
+    build:
+      context: .
+      dockerfile: workers/audio8/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_audio8:latest
+    restart: unless-stopped
+    profiles: ["audio8", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-ming3:
+    build:
+      context: .
+      dockerfile: workers/ming3/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_ming3:latest
+    restart: unless-stopped
+    profiles: ["ming3", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-paddle:
+    build:
+      context: .
+      dockerfile: workers/paddle/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_paddle:latest
+    restart: unless-stopped
+    profiles: ["paddle", "cpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-sglang:
+    build:
+      context: .
+      dockerfile: workers/sglang/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_sglang:latest
+    restart: unless-stopped
+    profiles: ["sglang", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    shm_size: 16gb
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-embed:
+    build:
+      context: .
+      dockerfile: workers/embed/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_embed:latest
+    restart: unless-stopped
+    profiles: ["embed", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+  worker-rerank:
+    build:
+      context: .
+      dockerfile: workers/rerank/Dockerfile
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    image: localrouter_rerank:latest
+    restart: unless-stopped
+    profiles: ["rerank", "gpu"]
+    environment:
+      SERVICE_MODELS_DIR: /models
+      SERVICE_PORT: 8000
+    volumes:
+      - ${SERVICE_MODELS_PATH:-localrouter_files}:/models:ro
+    networks: [localrouter]
+
+volumes:
+  localrouter_data:
+    name: localrouter_data
+  localrouter_files:
+    name: localrouter_files
+  ollama_data:
+    name: ollama_data
+
+networks:
+  localrouter:
+    name: localrouter

@@ -13,7 +13,7 @@ Milestone 1 is done when Claude Code, Codex and an OpenAI client can each chat w
 | Path | Content |
 |---|---|
 | `AI/ModelEngines/LocalRouter` | Source. Python, FastAPI, `uv`. |
-| `AI/ModelEngines/LocalRouterService` | Deployment: compose files, `.env.example`, `run.bat`. Same role as `OmniRouteService`. |
+| `AI/ModelEngines/LocalRouter` (root) | Deployment: compose files, `.env.example`, `run.bat`. In `LocalRouterService` until 2026-12-23. |
 
 Host port: `29656`.
 
@@ -117,7 +117,7 @@ Each build declares its needs: RAM, VRAM, GPU required, CPU flags, disk. GGUF me
 - The check is per build.
 - A value that cannot be read gives a warning and does not block. Only a proven shortfall blocks.
 - `connection` backends skip both gates.
-- The router sees a GPU only when Docker gives it one. `LocalRouterService` ships a GPU compose override for GPU machines.
+- The router sees a GPU only when Docker gives it one. `docker-compose.gpu.yml` is a GPU compose override for GPU machines.
 
 ## 8. Errors
 
@@ -160,7 +160,7 @@ The planner writes and runs the tests. Delegated models write implementation onl
 
 1. Skeleton and shared interfaces (internal request, backend, engine adapter, store). Runs alone.
 2. In parallel: store, tokens, first-run setup and encryption; catalog, builds, downloads and hardware gate; slots, dispatcher and connection backend; chat completions adapter; Responses adapter; Anthropic adapter.
-3. In parallel: `ollama`, `llamacpp` and `bitnet` engines; admin page; `LocalRouterService`.
+3. In parallel: `ollama`, `llamacpp` and `bitnet` engines; admin page; the compose stack.
 
 **Milestone 2: import one slot at a time**, testing each before the next.
 
